@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Young athlete lab</title>
+<meta name="claude:search" content="A training planner for a 10-year-old athlete with 20 to 30 minute sessions for jumping higher, running faster, footwork and strength. Pick a weekly plan, open a session to run it step by step with a timer, and log simple test results such as jump height and sprint time. Bold basketball-court orange and asphalt look, like a youth sports coaching app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--ink:light-dark(#16181c,#f2f2f0);--soft:light-dark(#5b6068,#a8adb5);--line:light-dark(#e3e4e6,#2c3036);--card:light-dark(#f5f5f3,#1e2126);--or:#ff6a13;--orD:light-dark(#d9530a,#ff8a45);--as:light-dark(#24272d,#0d0e11);--bl:light-dark(#1f5fff,#6f97ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,6vw,56px);font-weight:800}
+h2{font-size:clamp(30px,4vw,42px);font-weight:800;margin-bottom:6px}
+h3{font-size:22px;font-weight:700}
+p{margin:.3em 0 .8em;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:70ch}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;padding:8px 16px;cursor:pointer;font-weight:600;background:var(--ink);color:var(--bg)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.or{background:var(--or);color:#16181c}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+select,input{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--line);color:var(--ink);margin:2px 4px 2px 0}
+.chip.home{background:#ffe1cf;color:#6b2a00}.chip.garden{background:#d9f2dc;color:#124a1c}.chip.court{background:#dbe5ff;color:#0f2c7a}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.card{background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card .meta{color:var(--soft);font-size:14px}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 12px;border-radius:99px}
+nav a:hover{background:var(--card)}
+
+/* hero */
+#hero{background:var(--or);color:#16181c;position:relative;overflow:hidden}
+#hero .lead{color:#3a1a05}
+#hero svg.court{position:absolute;right:-60px;top:-40px;width:520px;opacity:.22;pointer-events:none}
+.today{background:#16181c;color:#f2f2f0;border-radius:18px;padding:20px;margin-top:20px;display:grid;gap:16px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);position:relative}
+.today h3{font-size:30px}
+.today .meta{color:#c4c7cc}
+.today .chip{background:#33373e;color:#f2f2f0}
+@media(max-width:720px){.today{grid-template-columns:minmax(0,1fr)}}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{background:#24272d;border-radius:10px;padding:8px 6px;text-align:center;font-size:13px;cursor:pointer;border:2px solid transparent;color:#f2f2f0;min-height:76px}
+.day b{display:block;font-size:15px}
+.day.on{border-color:var(--or)}
+.day.rest{opacity:.55}
+.day.done{background:#2f4a2f}
+.dot{display:block;width:10px;height:10px;border-radius:50%;margin:6px auto 0}
+
+/* plan */
+#plan .days{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+#plan label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+#plan select{width:100%}
+.steps{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:16px}
+.step{border-top:6px solid var(--or);background:var(--card);border-radius:0 0 12px 12px;padding:14px}
+.step.cur{border-color:var(--bl)}
+.step h3{font-size:20px}
+
+/* drills */
+.ex h3{font-size:19px}
+.ex .cue{font-size:15px}
+.filters{margin:12px 0 16px}
+
+/* runner */
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,94vw);max-height:92vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,10,12,.6)}
+.rhead{background:var(--or);color:#16181c;padding:16px 18px}
+.rbody{padding:18px;display:flex;flex-direction:column;gap:12px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bl)}
+.clock{font-family:"Barlow Condensed",sans-serif;font-size:72px;font-weight:800;line-height:1;text-align:center}
+.blk{font-size:13px;font-weight:700;color:var(--orD)}
+
+/* progress */
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:15px}
+.tests{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));margin:12px 0}
+.tests label{font-size:14px;font-weight:600;display:block}
+.tests input{width:100%}
+.big{font-family:"Barlow Condensed",sans-serif;font-size:40px;font-weight:800;line-height:1}
+.up{color:#1c8a3a}.dn{color:#c62828}
+
+#rules{background:var(--as);color:#f2f2f0}
+#rules .card{background:#30343b;color:#f2f2f0}
+#rules .lead{color:#c4c7cc}
+#prompt pre{background:var(--card);border-radius:12px;padding:16px;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;max-height:520px;overflow:auto}
+footer{color:var(--soft);font-size:14px}
+a{color:var(--bl)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header id="hero" class="band">
+  <svg class="court" viewBox="0 0 400 300" fill="none" stroke="#16181c" stroke-width="4" aria-hidden="true">
+    <rect x="10" y="10" width="380" height="280" rx="4"/><rect x="140" y="10" width="120" height="150"/>
+    <circle cx="200" cy="160" r="60"/><path d="M60 10v90a140 140 0 0 0 280 0V10"/><circle cx="200" cy="50" r="14"/><path d="M175 34h50"/>
+  </svg>
+  <div class="wrap">
+    <h1>Young athlete lab</h1>
+    <p class="lead">Short 20–30 minute sessions to jump higher, run faster, move quicker and get stronger, sorted by where you train: home, garden, or the court and pull-up bars at the park.</p>
+    <div class="today">
+      <div>
+        <div class="meta" id="tDate"></div>
+        <h3 id="tName"></h3>
+        <div id="tChips"></div>
+        <p class="meta" id="tWhy"></p>
+        <div class="row"><button class="or" id="tStart">Start session</button><button class="ghost" style="color:#f2f2f0;border-color:#444" id="tSee">See all drills</button></div>
+      </div>
+      <div>
+        <div class="meta" style="margin-bottom:6px">This week · tap a day</div>
+        <div class="week" id="week"></div>
+        <p class="meta" style="margin-top:10px;font-size:14px" id="weekNote"></p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#plan">Weekly plan</a><a href="#sessions">Sessions</a><a href="#drills">Drill library</a><a href="#progress">Progress tests</a><a href="#rules">Rules for a 10-year-old</a><a href="#follow">Who to follow</a><a href="#prompt">Prompt</a>
+</nav>
+
+<section id="plan" class="band"><div class="wrap">
+  <h2>Pick a week, then adjust any day</h2>
+  <p class="lead">Strength days never fall back-to-back, and every plan keeps at least two rest or free-play days. Changes are saved on this device.</p>
+  <div class="row filters">
+    <label for="tpl" style="font-weight:600">Template</label>
+    <select id="tpl"></select>
+    <button class="ghost" id="tplApply">Apply template</button>
+  </div>
+  <div class="days" id="days"></div>
+
+  <h3 style="margin-top:28px">12-week cycle: three 4-week blocks</h3>
+  <p class="lead">Week 4 of every block is a lighter week: same sessions, one set fewer, then re-test. Choose the week you are on and the sessions show the right dose.</p>
+  <div class="row"><label for="wk" style="font-weight:600">Current week</label><select id="wk"></select></div>
+  <div class="steps" id="blocks"></div>
+</div></section>
+
+<section id="sessions" class="band" style="background:var(--card)"><div class="wrap">
+  <h2>Sessions, 20–30 minutes each</h2>
+  <p class="lead">Every session is warm-up → main work → finisher. Filter by where you are today.</p>
+  <div class="row filters" id="locF"></div>
+  <div class="grid" id="sessGrid"></div>
+</div></section>
+
+<section id="drills" class="band"><div class="wrap">
+  <h2>Drill library</h2>
+  <p class="lead">What each drill is, the coaching cue to say out loud, and the kit you need.</p>
+  <div class="row filters"><input id="q" type="search" placeholder="Search drills" aria-label="Search drills" style="flex:1 1 220px"><select id="gF" aria-label="Filter by goal"></select></div>
+  <div class="grid" id="exGrid"></div>
+</div></section>
+
+<section id="progress" class="band" style="background:var(--card)"><div class="wrap">
+  <h2>Test every 4 weeks</h2>
+  <p class="lead">Same tests, same place, after a warm-up. Best of 3 tries. Kids grow fast, so compare him only with himself.</p>
+  <div class="tests">
+    <div><label for="tDay">Date</label><input id="tDay" type="date"></div>
+    <div><label for="t_vj">Vertical jump (cm)</label><input id="t_vj" type="number" inputmode="decimal" placeholder="jump reach − standing reach"></div>
+    <div><label for="t_bj">Broad jump (cm)</label><input id="t_bj" type="number" inputmode="decimal"></div>
+    <div><label for="t_sp">20 m sprint (s)</label><input id="t_sp" type="number" step="0.01" inputmode="decimal"></div>
+    <div><label for="t_ag">5-10-5 shuttle (s)</label><input id="t_ag" type="number" step="0.01" inputmode="decimal"></div>
+    <div><label for="t_hg">Bar hang (s)</label><input id="t_hg" type="number" inputmode="decimal"></div>
+    <div><label for="t_pl">Plank (s)</label><input id="t_pl" type="number" inputmode="decimal"></div>
+    <div><label for="t_rp">Rope skips in 60 s</label><input id="t_rp" type="number" inputmode="decimal"></div>
+  </div>
+  <div class="row"><button class="or" id="tSave">Save test</button><span class="meta" id="tMsg"></span></div>
+  <div class="grid" id="tSum" style="margin-top:18px"></div>
+  <div class="scroll" style="margin-top:18px"><table class="stack" id="tTab"></table></div>
+  <h3 style="margin-top:26px">Sessions completed</h3>
+  <p class="meta" id="hist"></p>
+</div></section>
+
+<section id="rules" class="band"><div class="wrap">
+  <h2>Rules that keep a 10-year-old improving</h2>
+  <p class="lead">Built from the NSCA youth resistance-training position statement and youth plyometric research (sources at the bottom).</p>
+  <div class="grid" id="ruleGrid"></div>
+</div></section>
+
+<section id="follow" class="band"><div class="wrap">
+  <h2>Who to follow for more drills</h2>
+  <p class="lead">Coaches known for age-appropriate, long-term youth development. Search their names on Instagram, YouTube or podcasts. Be wary of viral clips of max-height box jumps and heavy loading; youth coaches themselves warn about them.</p>
+  <div class="grid" id="follGrid"></div>
+  <h3 style="margin-top:24px">Sources</h3>
+  <ul id="src"></ul>
+</div></section>
+
+<section id="prompt" class="band" style="background:var(--card)"><div class="wrap">
+  <h2>Your request, rewritten as a prompt</h2>
+  <p class="lead">Paste this into any other AI to get a comparable plan, then compare the answers.</p>
+  <div class="row" style="margin-bottom:10px"><button class="or" id="copyP">Copy prompt</button><span class="meta" id="copyMsg"></span></div>
+  <pre id="ptext">Act as a certified youth strength and conditioning coach (NSCA-CSCS / long-term athletic development specialist) who designs programs for pre-adolescent athletes.
+
+GOAL
+Design a complete, safe and fun at-home athletic development program for my 10-year-old son. The aim is to make him a better all-round athlete: jump higher (vertical), run faster (acceleration and top speed), improve footwork, agility and coordination, get stronger, and build muscle in an age-appropriate way.
+
+ATHLETE
+- Age: 10, boy, pre-puberty.
+- Training experience: [beginner / some sport — fill in]. Main sport(s): [basketball? football? — fill in].
+- Any injuries, heel or knee pain: [fill in].
+- Days per week available: [3–5]. Session length: 20–30 minutes max.
+
+EQUIPMENT AND LOCATIONS (split every session by location)
+1. Home (indoors, small space): light dumbbells, skipping rope, tennis balls.
+2. Garden: plastic cones, agility ladder, skipping rope, tennis balls, light dumbbells.
+3. Park: outdoor basketball court with hoop and a basketball, plus community pull-up bars.
+
+WHAT TO INCLUDE
+1. Training categories, each with 6–10 drills:
+   - Vertical jump / plyometrics (landing mechanics first, then jumps, bounds, approach jumps).
+   - Speed (sprint mechanics, starts, reaction drills, short sprints).
+   - Footwork and agility (ladder patterns, cone drills, basketball footwork, reaction).
+   - Strength with light dumbbells (goblet squat, isometric squat / wall-sit holds with dumbbells, split squats, RDL, rows, presses, carries).
+   - Bodyweight and pull-up bar work (hangs, negatives, inverted rows, core).
+   - Coordination and hand–eye (tennis ball and rope drills).
+2. For every drill: name, purpose, how to do it, one or two coaching cues, sets × reps or time, rest, equipment, location, and an easier and harder version.
+3. Ready-made sessions of 20–30 minutes: warm-up (5 min) → main block → finisher/cool-down, labelled by location and equipment. Give at least 3 options per location.
+4. A weekly schedule template for 3, 4 and 5 days per week, with no back-to-back strength days and at least 2 rest/free-play days.
+5. A 12-week plan in three 4-week blocks (Foundations → Build → Power), with a lighter week 4 in each block and clear progression rules.
+6. Simple tests to repeat every 4 weeks (vertical jump by wall reach, broad jump, 20 m sprint, 5-10-5 shuttle, bar hang, plank, rope skips in 60 s) and how to measure them at home.
+7. Safety rules for this age: technique before load, dumbbell weight guidance, jump volume (foot contacts) limits, signs to stop, growth-related pain, sleep, nutrition basics, keeping it fun.
+
+RESEARCH
+Base the advice on current evidence (e.g. NSCA youth resistance training position statement, the 2014 international consensus on youth resistance training, long-term athletic development models) and on respected youth speed/strength coaches active on social media (e.g. Lee Taft, Jeremy Frisch, Mike Boyle, Joel Smith, Erica Suter). Name your sources and say where coaches disagree. Do not recommend maximal lifts, heavy loading or high-volume depth jumps.
+
+OUTPUT FORMAT
+- Start with a one-paragraph summary and a one-page weekly schedule table (day, session, location, equipment, minutes).
+- Then the session cards, the drill library, the 12-week progression, the test sheet and the safety rules.
+- Keep the language simple enough for a parent to coach from a phone at the park.
+- Ask me any clarifying questions first if something important is missing.</pre>
+</div></section>
+
+<footer class="band"><div class="wrap">General fitness guidance, not medical advice. Check with your doctor first if he has a health condition or pain that doesn't go away.</div></footer>
+
+<dialog id="run" aria-labelledby="rName">
+  <div class="rhead"><div class="row" style="justify-content:space-between"><h3 id="rName"></h3><button class="ghost" id="rClose" style="border-color:#16181c;color:#16181c">Close</button></div><div id="rMeta" style="font-size:14px"></div></div>
+  <div class="rbody">
+    <div class="bar"><i id="rBar"></i></div>
+    <div class="blk" id="rBlk"></div>
+    <h3 id="rEx" style="font-size:30px"></h3>
+    <div style="font-weight:700;font-size:20px" id="rDose"></div>
+    <p id="rCue" style="margin:0"></p>
+    <div class="clock" id="rClock">0:30</div>
+    <div class="row" style="justify-content:center" id="rTimers"></div>
+    <div class="row" style="justify-content:space-between"><button class="ghost" id="rPrev">Back</button><span class="meta" id="rCount"></span><button class="or" id="rNext">Next</button></div>
+  </div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('yal_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('yal_'+k,JSON.stringify(v))}catch(e){}}};
+
+const LOC={home:'Home',garden:'Garden',court:'Court & park'};
+const GOAL={jump:'Jump',speed:'Speed',foot:'Footwork',str:'Strength',core:'Core',coord:'Coordination',warm:'Warm-up'};
+const KIT={db:'Dumbbells',rope:'Skipping rope',ball:'Tennis ball',cones:'Cones',ladder:'Ladder',bb:'Basketball',bar:'Pull-up bar',hoop:'Hoop',wall:'Wall',step:'Low step'};
+
+// Drill library: id: [name, goal, kit[], how, cue, easier, harder]
+const EX={
+ jacks:['Jumping jacks','warm',[],'Classic jacks, light and bouncy.','Quiet feet.','Step jacks','Seal jacks'],
+ skipA:['A-skip','warm',[],'Skip forward driving one knee up to hip height, opposite arm swinging.','Knee up, toe up, punch the ground.','A-march','Fast A-skip'],
+ hk:['High knees + butt kicks','warm',[],'10 m high knees, 10 m butt kicks, repeat.','Stay tall, quick feet.','Marching','Add arm speed'],
+ carioca:['Carioca','warm',['cones'],'Sideways grapevine, hips turning, between two cones.','Twist the hips, not the shoulders.','Side shuffle','Faster tempo'],
+ inch:['Inchworm + world\'s greatest stretch','warm',[],'Walk hands out to push-up, lunge one foot beside hand, rotate arm to sky, walk back.','Slow and long.','Just inchworm','Add a push-up'],
+ swing:['Leg swings','warm',['wall'],'Hand on wall, swing one leg front-back then side-side.','Relaxed hips.','Smaller swings','Bigger range'],
+ pogo:['Pogo hops','jump',[],'Small fast bounces on the balls of the feet, legs almost straight.','Bounce like the floor is hot.','Two-feet slow','Single-leg pogos'],
+ snap:['Snap-down to stick','jump',[],'Arms up on toes, then snap hips back into a quarter squat and freeze.','Land soft, knees over toes, hold 2 s.','Slow drop','From a small hop'],
+ sqj:['Squat jump & stick','jump',[],'Quarter squat, swing arms, jump straight up, land and freeze.','Big arm swing, quiet landing.','Lower jump','Hold a tennis ball overhead to reach'],
+ bj:['Broad jump & stick','jump',['cones'],'Two-foot jump forward as far as possible, land and hold. Mark it with a cone.','Swing, explode, stick.','Shorter jumps','Two broad jumps in a row'],
+ skater:['Skater bounds','jump',['cones'],'Leap sideways from one leg to the other between cones, hold each landing.','Push the ground away sideways.','Hop step','No pause, continuous'],
+ line:['Line hops','jump',[],'Hop two-footed forward-back and side-side over a line.','Fast and small.','Two feet slow','Single leg'],
+ tuck:['Tuck jumps','jump',[],'Jump and pull knees toward chest, land soft. Block 3 only.','Knees up, land quiet.','Squat jumps','Continuous'],
+ reach:['Tennis ball reach jumps','jump',['ball'],'Parent holds a tennis ball high; he jumps to touch it. Raise it as he improves.','Reach with the far arm.','Lower target','Single-leg take-off'],
+ appr:['Approach jump','jump',['hoop'],'2-3 step run-up, plant both feet, jump to touch net or backboard.','Last two steps fast: right-left (or left-right) plant.','Standing jump','One-foot take-off like a layup'],
+ drop:['Drop & stick','jump',['step'],'Step off a 20-30 cm step, land on two feet and freeze. Block 3 only.','Step, don\'t jump off. Freeze.','Lower step','Drop then jump up'],
+ rope:['Rope basic bounce','coord',['rope'],'Two-foot bounce with the rope, intervals.','Wrists turn, elbows close.','No rope, just the rhythm','Alternate feet'],
+ ropeX:['Rope tricks','coord',['rope'],'Alternate feet, side to side, forward-back, high knees with the rope.','Stay on the balls of the feet.','Basic bounce','Try double-unders'],
+ wallC:['Tennis ball wall catch','coord',['ball','wall'],'Throw against a wall, catch with the other hand. Then on one leg.','Watch the ball into the hand.','Two hands','Two balls'],
+ drop2:['Ball drop sprint','speed',['ball'],'Parent stands 3-4 m away and drops a tennis ball; he sprints to catch it before the second bounce.','React on the drop, first step fast.','Closer start','Further away, or lying start'],
+ wall:['Wall drill march','speed',['wall'],'Lean on a wall at 45°, drive one knee up, switch on command.','Straight line ankle to head.','Hold only','Fast doubles'],
+ fall:['Falling start 10 m','speed',['cones'],'Stand tall, fall forward until he has to run, sprint 10 m to a cone.','Lean and go, push back hard.','5 m','15 m'],
+ starts:['Fun starts 10 m','speed',['cones'],'Sprint 10 m from push-up, lying, kneeling, and backwards starts.','Get up fast, low and pushing.','Standing start','Race a parent'],
+ fly:['Flying 20 m','speed',['cones'],'Build up for 10 m, then sprint the next 20 m between two cones.','Tall, relaxed face, fast arms.','Flying 10 m','Time it'],
+ chase:['Chase tag','speed',['cones'],'Parent 2 m in front; on "go" both run to a cone 15 m away, he tries to tag.','Eyes on the target.','Bigger head start','Smaller head start'],
+ lad1:['Ladder: one-in, two-in','foot',['ladder'],'One foot in each box, then both feet in each box, forward.','Light feet, arms moving.','Walk it','Fast as possible'],
+ lad2:['Ladder: lateral in-in-out-out','foot',['ladder'],'Facing sideways, in-in-out-out down the ladder.','Stay low, eyes up.','Walk it','Add a sprint out'],
+ lad3:['Ladder: icky shuffle & hopscotch','foot',['ladder'],'In-in-out pattern zigzagging, then hopscotch (two feet in, split out).','Rhythm first, speed second.','Half speed','Single-leg hops'],
+ s5105:['5-10-5 shuttle','foot',['cones'],'Three cones 5 m apart. Start middle, run 5 to one side, 10 to the other, 5 back.','Low hips on the turn, touch the line.','Jog it','Time it'],
+ tdr:['T-drill','foot',['cones'],'Sprint forward 10 m, shuffle left 5, right 10, left 5, backpedal.','Don\'t cross feet on shuffles.','Smaller T','Time it'],
+ mirror:['Mirror drill','foot',['cones'],'Face a parent between two cones 4 m apart; copy every move.','Stay square, shuffle quick.','Slow mirror','Parent fakes'],
+ star:['Cone star','foot',['cones'],'Cones in a circle around a centre cone; parent calls a colour/number, he touches and returns.','Push off the outside foot.','Walk it','Add a ball catch'],
+ slide:['Defensive slides','foot',['bb'],'Slide baseline to free-throw line and back in a defensive stance.','Low, wide, don\'t click heels.','Shorter','Add a sprint back'],
+ close:['Closeouts','foot',['bb'],'Sprint from the paint toward the wing, choppy steps, hand up, slide.','Sprint, chop, hands high.','Slow','Change direction on a call'],
+ weave:['Dribble cone weave','coord',['bb','cones'],'Dribble around 6 cones, right hand down, left hand back.','Eyes up, ball low.','Walk it','Crossovers at each cone'],
+ mikan:['Mikan drill','coord',['bb','hoop'],'Alternating layups either side of the hoop, catching under the net.','Knee up on every layup.','Slow, two hands','Reverse layups'],
+ gsq:['Goblet squat','str',['db'],'Hold a dumbbell at chest, squat as low as good form allows, stand.','Chest proud, knees out.','Bodyweight to a chair','Pause at the bottom'],
+ wsit:['Wall sit with dumbbell','str',['db','wall'],'Back on wall, thighs near parallel, dumbbell on the lap. Isometric hold.','Breathe, push the wall.','Higher wall sit','Single dumbbell held out front'],
+ gbh:['Goblet squat hold','str',['db'],'Hold the bottom of a goblet squat. Isometric hold.','Elbows push knees out.','Hold a door frame','Heavier dumbbell'],
+ ssq:['Split squat hold','str',['db'],'Split stance, back knee 5 cm off the floor, dumbbells in hands. Isometric.','Front heel heavy, torso tall.','No weight','Pulse 3 times then hold'],
+ lunge:['Reverse lunge','str',['db'],'Step back into a lunge, return. Dumbbells at sides.','Soft knee touch, push through front heel.','Bodyweight','Pause in the bottom'],
+ rdl:['Dumbbell RDL','str',['db'],'Soft knees, push hips back sliding dumbbells down thighs, stand tall.','Flat back, hips back like closing a car door.','Broomstick','Single-leg'],
+ stepup:['Step-ups','str',['step','db'],'Step onto a low step, drive the knee up, step down.','Whole foot on the step.','No weight','Hold dumbbells'],
+ calf:['Calf raises','str',['step'],'Up on toes slowly, 2 s down. Use a step edge for range.','All the way up.','Flat floor','Single-leg'],
+ bridge:['Glute bridge','str',[],'Back on floor, feet flat, push hips up and squeeze. Hold or reps.','Ribs down, squeeze glutes.','Two-leg','Single-leg, or dumbbell on hips'],
+ row:['One-arm dumbbell row','str',['db'],'Hand and knee on a bench or sofa, row dumbbell to hip.','Elbow to back pocket.','Lighter','Pause at top'],
+ push:['Push-ups','str',[],'Straight body push-ups. Hands on a bench or step if needed.','Body like a plank.','Incline on a step','Feet raised'],
+ press:['Dumbbell floor press','str',['db'],'Lying on floor, press two dumbbells up, elbows touch the floor down.','Wrists stacked over elbows.','Lighter','Single-arm'],
+ ohp:['Half-kneeling dumbbell press','str',['db'],'One knee down, press one dumbbell overhead.','Squeeze glute of down knee.','Lighter','Standing'],
+ farmer:['Farmer carry','str',['db'],'Walk tall holding a dumbbell in each hand.','Shoulders back, small fast steps.','Shorter','Suitcase carry, one side'],
+ hang:['Dead hang','str',['bar'],'Hang from the bar with straight arms.','Squeeze the bar hard.','Feet touch the ground','Flexed-arm hang'],
+ aus:['Australian row','str',['bar'],'On a low bar, body straight, pull chest to the bar.','Body like a plank.','More upright','Feet on a bench'],
+ neg:['Pull-up negatives','str',['bar'],'Jump or step up to chin over bar, lower slowly for 3-5 s.','Fight the way down.','Flexed-arm hang','Add a 2 s pause halfway'],
+ hkr:['Hanging knee raises','core',['bar'],'Hang and raise knees to hips, slowly.','No swinging.','Lying knee tucks','Knees to chest'],
+ monkey:['Monkey bar / bar traverse','str',['bar'],'Travel along bars hand over hand.','Swing from the hips.','Two hands per bar','Skip a bar'],
+ plank:['Plank','core',[],'Forearm plank.','Squeeze everything.','Knees down','Shoulder taps'],
+ side:['Side plank','core',[],'Forearm side plank each side.','Hips high.','Knees bent','Top leg raised'],
+ bug:['Dead bug','core',[],'On back, arms up, knees 90°. Lower opposite arm and leg slowly.','Low back glued to floor.','Arms only','Hold a light dumbbell'],
+ bear:['Bear crawl','core',['cones'],'On hands and toes, knees 3 cm off the ground, crawl between cones.','Quiet knees, flat back.','Bear hold','Backwards'],
+ breathe:['Cool-down stretch','warm',[],'Hip flexor, hamstring and calf stretch, 20-30 s each, slow breathing.','Breathe out long.','',''],
+};
+
+// Sessions: [id, name, loc, goal, mins, why, warmup[], main[[ex,dose by block 1/2/3]], finisher[]]
+const S=[
+ ['h1','Dumbbell strength A','home','str',25,'Big strength basics with light dumbbells, including an isometric squat.',
+  ['jacks','inch','pogo'],[['gsq','2×10','3×8','3×8 slow down'],['wsit','2×20 s','3×30 s','3×40 s'],['row','2×10/side','3×8/side','3×8/side'],['push','2×6–8','3×8','3×10'],['bug','2×6/side','2×8/side','3×8/side']],['farmer','breathe']],
+ ['h2','Isometric strength + core','home','str',20,'Holds build strength and tendon stiffness with low injury risk. Great on busy days.',
+  ['jacks','swing','inch'],[['gbh','2×20 s','3×25 s','3×30 s'],['ssq','2×15 s/side','3×20 s/side','3×25 s/side'],['bridge','2×20 s','3×30 s','3×10 single-leg'],['plank','2×20 s','3×30 s','3×40 s'],['side','2×15 s/side','2×20 s/side','3×25 s/side'],['calf','2×12','3×15','3×10/leg']],['breathe']],
+ ['h3','Rope & quick hands','home','coord',20,'Rope builds bouncy ankles for jumping and rhythm for footwork.',
+  ['jacks','hk'],[['rope','4×30 s on / 30 off','5×40 s','6×45 s'],['ropeX','3×30 s','4×30 s','4×40 s'],['wallC','3×20 catches','3×30','3×30 one leg'],['line','2×10 s','3×15 s','3×15 s single-leg'],['pogo','2×15','3×15','3×20']],['breathe']],
+ ['h4','Dumbbell strength B','home','str',25,'Second strength day with lunges, hinge and press, so both days balance.',
+  ['jacks','inch','swing'],[['lunge','2×6/side','3×8/side','3×8/side'],['rdl','2×10','3×8','3×8'],['ohp','2×8/side','3×8/side','3×8/side'],['press','2×10','3×8','3×10'],['side','2×15 s/side','3×20 s','3×25 s']],['farmer','breathe']],
+ ['g1','Jump school','garden','jump',25,'Learn to land first, then jump. Landing skill is what makes higher jumps safe.',
+  ['skipA','swing','pogo'],[['snap','3×5','2×5','2×5'],['sqj','3×4','3×5','4×5'],['bj','2×3','3×4','4×4'],['skater','2×4/side','3×5/side','3×6/side'],['line','2×10 s','3×15 s','3×15 s'],['tuck','—','—','3×4']],['rope','breathe']],
+ ['g2','Speed starts','garden','speed',25,'Short sprints with full rest: speed is trained when fresh, never tired.',
+  ['skipA','hk','wall'],[['wall','2×6/leg','3×6/leg','3×8 fast'],['fall','4×10 m','5×10 m','6×10 m'],['starts','4 reps','6 reps','6 reps'],['drop2','5 reps','6 reps','8 reps'],['chase','3 reps','4 reps','5 reps']],['bear','breathe']],
+ ['g3','Ladder & cone agility','garden','foot',25,'Fast feet and sharp turns. Finish with reaction drills so it carries over to real games.',
+  ['jacks','carioca','skipA'],[['lad1','3 rounds','4 rounds','4 fast'],['lad2','3 rounds','4 rounds','4 fast'],['lad3','2 rounds','3 rounds','4 rounds'],['s5105','3 reps','4 reps','5 reps timed'],['mirror','3×10 s','4×12 s','5×15 s'],['star','1 round','2 rounds','2 rounds + ball']],['breathe']],
+ ['g4','Full athlete circuit','garden','jump',30,'A bit of everything when you only have one garden day.',
+  ['jacks','skipA','pogo'],[['lad1','3 rounds','3 rounds','4 rounds'],['bj','2×3','3×3','3×4'],['fall','3×10 m','4×10 m','5×10 m'],['gsq','2×10','3×8','3×8'],['row','2×10/side','3×8/side','3×8/side'],['bear','2×10 m','3×10 m','3×15 m']],['rope','breathe']],
+ ['p1','Vertical lab (court)','court','jump',30,'Approach jumps with a target are the most fun way to chase a higher vertical.',
+  ['skipA','carioca','pogo'],[['snap','2×5','2×4','2×4'],['reach','3×4','3×5','4×5'],['appr','3×3','4×3','5×3'],['skater','2×4/side','3×5/side','3×6/side'],['drop','—','2×3','3×4'],['mikan','2×30 s','3×30 s','3×45 s']],['rope','breathe']],
+ ['p2','Pull-up bar strength','court','str',25,'Upper-body pulling strength — the fastest route to his first strict pull-up.',
+  ['jacks','inch','swing'],[['hang','3×15 s','3×20 s','3×30 s'],['aus','3×6','3×8','4×8'],['neg','2×3','3×3','3×4'],['hkr','2×6','3×8','3×10'],['push','2×8','3×8','3×10'],['monkey','2 lengths','3 lengths','4 lengths']],['bear','breathe']],
+ ['p3','Court speed & footwork','court','foot',25,'Basketball-specific movement: slides, closeouts, sprints and dribbling.',
+  ['skipA','hk','carioca'],[['slide','3 lengths','4 lengths','5 lengths'],['close','4 reps','6 reps','8 reps'],['fly','3 reps','4 reps','5 reps timed'],['s5105','3 reps','4 reps','5 reps'],['weave','3 rounds','4 rounds','4 + crossovers']],['breathe']],
+ ['p4','Play day: game + jumps','court','coord',30,'Free play with a little structure. Kids get better at sport by playing sport.',
+  ['jacks','skipA'],[['mikan','3×30 s','3×45 s','3×60 s'],['weave','2 rounds','3 rounds','3 rounds'],['appr','2×3','3×3','3×3'],['chase','3 reps','4 reps','4 reps']],['breathe']],
+];
+const SID=Object.fromEntries(S.map(s=>[s[0],s]));
+const OPTS=[['rest','Rest / free play']].concat(S.map(s=>[s[0],s[1]+' · '+LOC[s[2]]]));
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TPL={
+ '3':['3 days a week',['h1','rest','g1','rest','p2','g2','rest']],
+ '4':['4 days a week',['h1','g2','rest','p1','h4','g3','rest']],
+ '5':['5 days a week',['h1','g2','h3','p1','rest','p2','g3']],
+ 'park':['Weekend at the park',['h2','g3','rest','h1','rest','p1','p3']],
+};
+const BLK=[
+ ['Weeks 1–4: Foundations','Learn the moves. Landings, squat and hinge shape, sprint posture. Lighter dumbbells he can lift 15 times; he does 10.'],
+ ['Weeks 5–8: Build','One more set, a little more weight when the last reps look easy. Add speed to footwork and timed drills.'],
+ ['Weeks 9–12: Power','Fewer reps, more intent: jump as high as possible, sprint all-out, tuck jumps and drop & stick added.'],
+];
+const RULES=[
+ ['Technique before weight','Pick a dumbbell he can lift about 15 times with perfect form, and stop at 8–12. Add weight only when every rep looks clean. Never test a max.'],
+ ['Two or three strength days','The NSCA guidance for youth is 1–3 sets of 6–15 reps on 2–3 non-consecutive days. The templates above follow that.'],
+ ['Count the jumps','Beginners do well on roughly 50–80 foot contacts per jump session. Stop as soon as landings get loud or knees cave in.'],
+ ['Speed only when fresh','Sprints and jumps go early in the session with full rest (about 1 min per 10 m). Tired sprinting trains slow sprinting.'],
+ ['Fun keeps him coming back','Races, tag, timing himself, beating last month\'s number. If he hates it, change the drill, not the goal.'],
+ ['Stop on pain','Heel pain (Sever\'s) or below-the-kneecap pain (Osgood-Schlatter) are common in growing kids: cut jumping and see a doctor if it lasts.'],
+ ['Sleep and food','Muscle and speed are built while sleeping: 9–12 hours at this age. Normal family meals with protein at each, plus water.'],
+ ['Play other sports','At 10, variety beats specialising. Swimming, football, climbing and tag all count as athletic development.'],
+];
+const FOLL=[
+ ['Lee Taft','Known as "the speed guy"; 35+ years coaching speed and agility. Great on first-step quickness and natural movement for kids.'],
+ ['Jeremy Frisch','Youth athletic development coach; playground-style, game-based drills ideal for ages 8–12.'],
+ ['Mike Boyle','Strength coach; clear, conservative youth strength progressions (split squats, carries, no maxing).'],
+ ['Joel Smith (Just Fly Sports)','Vertical jump and speed specialist; deep content on jumping mechanics and "Understanding Speed".'],
+ ['Erica Suter','Youth speed and strength coach and author; parent-friendly, anti-gimmick advice.'],
+ ['Dave Gleason','Long-term youth speed and agility coach; teaches mechanics through play.'],
+];
+const SRC=[
+ ['NSCA youth resistance training position statement (2009)','https://pubmed.ncbi.nlm.nih.gov/19620931/'],
+ ['Youth resistance training: 2014 International Consensus','https://pubmed.ncbi.nlm.nih.gov/24055781/'],
+ ['NSCA position statement on long-term athletic development','https://pubmed.ncbi.nlm.nih.gov/26933920/'],
+ ['Plyometrics\' trainability in preadolescent soccer athletes','https://pubmed.ncbi.nlm.nih.gov/22450257/'],
+ ['NSCA: Strength and conditioning information for parents','https://www.nsca.com/education/articles/ptq/youth_performance_and_fitness_information_for_parents/'],
+ ['Youth Inc.: social follows for speed and strength training','https://www.youth.inc/learn/youth-inc-recommends-five-great-social-follows-for-speed-and-strength-training'],
+ ['Erica Suter: youth speed, agility and strength coaches','https://ericasuter.com/best-youth-athlete-speed-agility-and-strength-coaches-in-the-united-states/'],
+ ['Overtime Athletes: how young athletes should train speed','https://blog.overtimeathletes.com/?p=7486'],
+];
+
+let plan=store.get('plan',TPL['4'][1]);
+let week=store.get('week',1);
+let hist=store.get('hist',[]);
+let tests=store.get('tests',[]);
+let locF='all',sel=null;
+const todayIdx=(new Date().getDay()+6)%7;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const monday=()=>{const d=new Date();d.setDate(d.getDate()-todayIdx);return d};
+const dateOf=i=>{const d=monday();d.setDate(d.getDate()+i);return d};
+const bi=()=>Math.min(2,Math.floor((week-1)/4));
+const deload=()=>week%4===0;
+const kitOf=s=>[...new Set([...s[6],...s[7].map(m=>m[0]),...s[8]].flatMap(e=>EX[e][2]))];
+const chips=s=>`<span class="chip ${s[2]}">${LOC[s[2]]}</span><span class="chip">${s[4]} min</span><span class="chip">${GOAL[s[3]]}</span>`;
+const kitTxt=s=>{const k=kitOf(s);return k.length?k.map(x=>KIT[x]).join(', '):'No kit'};
+const dose=m=>{let d=m[1+bi()];if(deload()&&/^\d+×/.test(d))d=d.replace(/^(\d+)×/,(_,n)=>Math.max(1,n-1)+'×');return d};
+
+function renderHero(){
+ sel=sel??todayIdx;
+ const id=plan[sel],d=dateOf(sel);
+ $('#tDate').textContent=(sel===todayIdx?'Today · ':'')+d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})+' · week '+week+(deload()?' (light week)':'');
+ if(id==='rest'){$('#tName').textContent='Rest or free play';$('#tChips').innerHTML='';$('#tWhy').textContent='Bike, swim, play tag, shoot hoops. Moving for fun counts, structured training can wait.';$('#tStart').hidden=true}
+ else{const s=SID[id];$('#tName').textContent=s[1];$('#tChips').innerHTML=chips(s);$('#tWhy').textContent=s[5]+' Kit: '+kitTxt(s)+'.';$('#tStart').hidden=false}
+ $('#week').innerHTML=plan.map((p,i)=>{const s=SID[p],done=hist.some(h=>h.d===ymd(dateOf(i))&&h.s===p);
+  const col=s?{home:'#ff8a45',garden:'#4cc35f',court:'#6f97ff'}[s[2]]:'#555';
+  return `<div class="day ${i===sel?'on':''} ${p==='rest'?'rest':''} ${done?'done':''}" data-i="${i}" role="button" tabindex="0" aria-label="${DAYS[i]}: ${esc(s?s[1]:'Rest')}"><b>${DAYS[i]}</b>${done?'Done':s?LOC[s[2]].split(' ')[0]:'Rest'}<span class="dot" style="background:${col}"></span></div>`}).join('');
+ const n=plan.filter(p=>p!=='rest').length,dn=hist.filter(h=>h.d>=ymd(monday())).length;
+ $('#weekNote').textContent=`${dn} of ${n} sessions done this week. Orange = home, green = garden, blue = court & park.`;
+}
+function renderPlan(){
+ $('#tpl').innerHTML=Object.entries(TPL).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+ $('#days').innerHTML=DAYS.map((d,i)=>`<div><label for="d${i}">${d}</label><select id="d${i}" data-i="${i}">${OPTS.map(o=>`<option value="${o[0]}" ${plan[i]===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`).join('');
+ $('#wk').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}" ${week===i+1?'selected':''}>Week ${i+1}${(i+1)%4===0?' (light)':''}</option>`).join('');
+ $('#blocks').innerHTML=BLK.map((b,i)=>`<div class="step ${i===bi()?'cur':''}"><h3>${b[0]}</h3><p>${b[1]}</p></div>`).join('');
+}
+function renderSess(){
+ $('#locF').innerHTML=[['all','All places'],...Object.entries(LOC)].map(([k,v])=>`<button class="${locF===k?'or':'ghost'}" data-l="${k}">${v}</button>`).join('');
+ $('#sessGrid').innerHTML=S.filter(s=>locF==='all'||s[2]===locF).map(s=>`<div class="card"><h3>${s[1]}</h3><div>${chips(s)}</div><p class="meta" style="margin:0">${s[5]}</p>
+  <div class="meta"><b>Kit:</b> ${kitTxt(s)}</div>
+  <ol style="margin:4px 0;padding-left:20px;font-size:15px">${s[7].filter(m=>dose(m)!=='—').map(m=>`<li>${EX[m[0]][0]} <b>${dose(m)}</b></li>`).join('')}</ol>
+  <button class="or" data-run="${s[0]}" style="margin-top:auto">Start</button></div>`).join('');
+}
+function renderEx(){
+ const q=$('#q').value.toLowerCase(),g=$('#gF').value;
+ $('#exGrid').innerHTML=Object.entries(EX).filter(([k,e])=>(g==='all'||e[1]===g)&&(e[0]+e[3]).toLowerCase().includes(q)).map(([k,e])=>{
+  const where=[...new Set(S.filter(s=>[...s[6],...s[7].map(m=>m[0]),...s[8]].includes(k)).map(s=>LOC[s[2]]))];
+  return `<div class="card ex"><h3>${e[0]}</h3><div><span class="chip">${GOAL[e[1]]}</span>${e[2].map(x=>`<span class="chip">${KIT[x]}</span>`).join('')}</div><p style="margin:0">${e[3]}</p><p class="cue" style="margin:0"><b>Say:</b> "${e[4]}"</p>${e[5]?`<p class="meta" style="margin:0">Easier: ${e[5]} · Harder: ${e[6]}</p>`:''}${where.length?`<p class="meta" style="margin:0">Used at: ${where.join(', ')}</p>`:''}</div>`}).join('')||'<p>No drills match.</p>';
+}
+const TK=[['vj','Vertical jump','cm',1],['bj','Broad jump','cm',1],['sp','20 m sprint','s',-1],['ag','5-10-5','s',-1],['hg','Bar hang','s',1],['pl','Plank','s',1],['rp','Rope skips','',1]];
+function renderTests(){
+ const t=[...tests].sort((a,b)=>a.d<b.d?-1:1);
+ $('#tSum').innerHTML=TK.map(([k,n,u,dir])=>{const v=t.filter(x=>x[k]!=null&&x[k]!=='');if(!v.length)return '';const f=+v[0][k],l=+v[v.length-1][k],ch=+(l-f).toFixed(2);
+  return `<div class="card"><div class="meta">${n}</div><div class="big">${l}${u?' '+u:''}</div>${v.length>1?`<div class="${ch*dir>0?'up':ch*dir<0?'dn':''}">${ch>0?'+':''}${ch} ${u} since ${esc(v[0].d)}</div>`:'<div class="meta">First test</div>'}</div>`}).join('');
+ $('#tTab').innerHTML=t.length?`<thead><tr><th>Date</th>${TK.map(x=>`<th>${x[1]}</th>`).join('')}<th></th></tr></thead><tbody>${t.slice().reverse().map(r=>`<tr><td>${esc(r.d)}</td>${TK.map(x=>`<td>${r[x[0]]??''}</td>`).join('')}<td><button class="ghost" data-del="${esc(r.id)}" aria-label="Delete test">Delete</button></td></tr>`).join('')}</tbody>`:'';
+ if(!t.length)$('#tSum').innerHTML='<p class="meta">No tests yet. Do the first one this week so you have a baseline.</p>';
+ const recent=hist.slice(-10).reverse();
+ $('#hist').textContent=hist.length?`${hist.length} sessions in total. Recent: `+recent.map(h=>h.d+' '+(SID[h.s]?SID[h.s][1]:h.s)).join(' · '):'None yet. Finish a session and it appears here.';
+}
+function renderStatic(){
+ $('#gF').innerHTML='<option value="all">All goals</option>'+Object.entries(GOAL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+ $('#ruleGrid').innerHTML=RULES.map(r=>`<div class="card"><h3>${r[0]}</h3><p style="margin:0">${r[1]}</p></div>`).join('');
+ $('#follGrid').innerHTML=FOLL.map(r=>`<div class="card"><h3>${r[0]}</h3><p style="margin:0">${r[1]}</p></div>`).join('');
+ $('#src').innerHTML=SRC.map(s=>`<li><a href="${s[1]}">${s[0]}</a></li>`).join('');
+ $('#tDay').value=ymd(new Date());
+}
+function all(){renderHero();renderPlan();renderSess();renderTests()}
+
+// Runner
+let R=null,timer=null,left=0;
+function openRun(id){const s=SID[id];
+ const steps=[...s[6].map(e=>['Warm-up',e,'1 min']),...s[7].filter(m=>dose(m)!=='—').map(m=>['Main work',m[0],dose(m)]),...s[8].map(e=>['Finisher',e,e==='breathe'?'3 min':e==='rope'?'2×60 s':'2 rounds'])];
+ R={s,steps,i:0};$('#rName').textContent=s[1];$('#rMeta').textContent=LOC[s[2]]+' · '+s[4]+' min · Kit: '+kitTxt(s);showStep();$('#run').showModal()}
+function showStep(){const [b,e,d]=R.steps[R.i],x=EX[e];stop();
+ $('#rBlk').textContent=b;$('#rEx').textContent=x[0];$('#rDose').textContent=d;$('#rCue').innerHTML=esc(x[3])+'<br><b>Say:</b> "'+esc(x[4])+'"';
+ $('#rBar').style.width=((R.i+1)/R.steps.length*100)+'%';$('#rCount').textContent=(R.i+1)+' / '+R.steps.length;
+ $('#rPrev').disabled=R.i===0;$('#rNext').textContent=R.i===R.steps.length-1?'Finish':'Next';
+ const m=d.match(/(\d+) s/),mn=d.match(/(\d+) min/);left=m?+m[1]:mn?+mn[1]*60:30;tick()}
+function tick(){$('#rClock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}
+function stop(){clearInterval(timer);timer=null}
+function start(sec){stop();left=sec;tick();timer=setInterval(()=>{left--;tick();if(left<=0){stop();try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}},1000)}
+$('#rTimers').innerHTML=[[20,'20 s'],[30,'30 s'],[45,'45 s'],[60,'Rest 60 s'],[90,'Rest 90 s']].map(t=>`<button class="ghost" data-t="${t[0]}">${t[1]}</button>`).join('');
+
+// Events
+document.addEventListener('click',ev=>{const t=ev.target.closest('button,.day');if(!t)return;
+ if(t.classList.contains('day')){sel=+t.dataset.i;renderHero();return}
+ if(t.dataset.run){openRun(t.dataset.run);return}
+ if(t.dataset.l){locF=t.dataset.l;renderSess();return}
+ if(t.dataset.t){start(+t.dataset.t);return}
+ if(t.dataset.del){tests=tests.filter(x=>x.id!==t.dataset.del);store.set('tests',tests);renderTests();return}
+ switch(t.id){
+  case 'tStart':openRun(plan[sel]);break;
+  case 'tSee':location.hash='drills';break;
+  case 'tplApply':plan=[...TPL[$('#tpl').value][1]];store.set('plan',plan);all();break;
+  case 'rClose':stop();$('#run').close();break;
+  case 'rPrev':if(R.i>0){R.i--;showStep()}break;
+  case 'rNext':if(R.i<R.steps.length-1){R.i++;showStep()}else{const d=ymd(new Date());if(!hist.some(h=>h.d===d&&h.s===R.s[0]))hist.push({d,s:R.s[0]});store.set('hist',hist);stop();$('#run').close();all()}break;
+  case 'tSave':{const r={id:String(Date.now()),d:$('#tDay').value||ymd(new Date())};let any=false;TK.forEach(([k])=>{const v=$('#t_'+k).value;if(v!==''){r[k]=+v;any=true}});
+   if(!any){$('#tMsg').textContent='Enter at least one result.';break}tests.push(r);store.set('tests',tests);TK.forEach(([k])=>$('#t_'+k).value='');$('#tMsg').textContent='Saved.';renderTests();break}
+  case 'copyP':navigator.clipboard.writeText($('#ptext').textContent).then(()=>$('#copyMsg').textContent='Copied.',()=>$('#copyMsg').textContent='Copy blocked here: select the text and copy it.');break;
+ }});
+document.addEventListener('keydown',ev=>{const t=ev.target.closest&&ev.target.closest('.day');if(t&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();sel=+t.dataset.i;renderHero()}});
+$('#days').addEventListener('change',ev=>{plan[+ev.target.dataset.i]=ev.target.value;store.set('plan',plan);renderHero()});
+$('#wk').addEventListener('change',ev=>{week=+ev.target.value;store.set('week',week);all()});
+$('#q').addEventListener('input',renderEx);$('#gF').addEventListener('change',renderEx);
+$('#run').addEventListener('close',stop);
+
+renderStatic();all();renderEx();
+}
+</script>
+</body>
+</html>
