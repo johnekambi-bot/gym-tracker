@@ -1,5 +1,9 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Training Log</title>
+<title>Fit by J</title>
+<meta name="claude:search" content="A phone-first workout tracker for a six-day gym program. Log weight, reps and done sets, get an automatic rest timer, swap exercises, see progress charts per lift, and back up or restore the log. Dark violet interface; also called a training log or gym tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
   @font-face {
@@ -163,10 +167,134 @@
   .export-row { margin-top: var(--space-6); display: flex; justify-content: flex-start; }
   .export-row .btn { font-size: 12px; }
   .export-status { font-size: 12px; opacity: 0.6; margin-top: var(--space-2); min-height: 16px; }
+  :root { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  body { font-size: 16px; padding-bottom: env(safe-area-inset-bottom); }
+  body.resting .shell { padding-bottom: 130px; }
+  .shell { padding-top: calc(14px + env(safe-area-inset-top)); padding-inline: 14px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1.title { font-size: 30px; line-height: 1.1; margin: 4px 0 14px; font-weight: 600; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--color-surface); border-radius: 10px; padding: 4px; }
+  .tab { flex: 1 1 auto; min-height: 44px; border: 0; border-radius: 7px; background: none; font-size: 14px; font-weight: 500; cursor: pointer; color: #b9bac6; padding: 0 6px; }
+  .tab[aria-current] { background: var(--color-accent-800); color: #fff; }
+  .today { background: var(--color-accent-800); border-radius: 14px; padding: 18px 16px 16px; margin-bottom: 24px; }
+  .today h2 { font-size: 24px; line-height: 1.15; font-weight: 600; margin: 4px 0 6px; }
+  .today-k { font-size: 14px; color: var(--color-accent-300); }
+  .today-f { font-size: 15px; color: #e4e2f5; }
+  .today .btn { margin-top: 14px; }
+  .btn { min-height: 44px; font-size: 15px; padding-inline: 14px; }
+  .btn-primary { background: #d2cefd; color: #1d1836; font-weight: 600; }
+  .btn-icon { width: 44px; height: 44px; padding: 0; flex: none; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .week-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .week-head h3 { font-size: 18px; font-weight: 600; }
+  .week-head span { font-size: 14px; color: var(--color-accent-300); }
+  .day-list { gap: 0; }
+  .day-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--color-divider); padding: 12px 0; min-height: 64px; cursor: pointer; }
+  .day-dot { flex: none; width: 44px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--color-neutral-800); }
+  .is-done .day-dot { background: var(--color-accent-300); color: #1d1836; }
+  .day-main { flex: 1; min-width: 0; display: grid; }
+  .day-name { font-weight: 500; line-height: 1.3; }
+  .day-sub { font-size: 14px; color: #a9abb9; }
+  .day-go { opacity: .5; }
+  .day-top { position: sticky; top: 0; z-index: 5; background: var(--color-bg); margin: calc(-14px - env(safe-area-inset-top)) -14px 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px 4px; }
+  .day-header { gap: 4px; margin: 0; }
+  .day-header h2 { flex: 1; min-width: 0; font-size: 17px; line-height: 1.2; font-weight: 600; }
+  .day-count { flex: none; font-size: 14px; color: var(--color-accent-300); font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; border-radius: 2px; background: var(--color-neutral-800); margin: 6px 0 0 10px; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--color-accent-300); transition: width .2s; }
+  .date-nav { padding: 2px; margin-bottom: 8px; background: var(--color-surface); }
+  .date-nav-label { position: relative; font-size: 15px; min-height: 44px; display: flex; align-items: center; justify-content: center; flex: 1; text-decoration: underline; text-decoration-color: var(--color-neutral-700); text-underline-offset: 4px; }
+  .date-nav-label:focus-within { outline: 2px solid var(--color-accent); border-radius: 6px; }
+  .date-pick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .date-pick::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .brief { margin-bottom: 12px; font-size: 15px; color: #cfd0da; }
+  .brief summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-accent-300); }
+  .brief summary::before { content: '+'; width: 18px; font-size: 18px; }
+  .brief[open] summary::before { content: '–'; }
+  .brief p { margin-bottom: 10px; }
+  .card { padding: 14px; gap: 6px; margin-bottom: 12px; }
+  .card-title { font-size: 18px; font-weight: 600; line-height: 1.25; }
+  .card-body, .rules { font-size: 15px; opacity: 1; color: #cfd0da; }
+  .rules { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+  .card-meta { font-size: 14px; color: #a9abb9; }
+  .ex-target { font-size: 15px; }
+  .ex-tags { margin: 0; }
+  .tag { font-size: 13px; }
+  .ex-superset-text { font-size: 13px; opacity: 1; color: #b9bac6; }
+  .ex-last { font-size: 14px; margin: 0; }
+  .ex-swapped { font-size: 14px; color: #a9abb9; }
+  .link { background: none; border: 0; padding: 10px 4px; color: var(--color-accent-300); text-decoration: underline; cursor: pointer; }
+  .ready-banner { align-items: flex-start; margin-top: 4px; }
+  .ready-banner span { font-size: 14px; line-height: 1.4; }
+  .rows { gap: 8px; margin-top: 6px; }
+  .row { grid-template-columns: 24px minmax(0,1fr) minmax(0,1fr) 48px; gap: 8px; }
+  .row-head { font-size: 13px; color: #a9abb9; }
+  .row-head span:nth-child(n+2) { text-align: center; }
+  .row-set-label { font-size: 15px; opacity: 1; color: #a9abb9; }
+  .input { font-size: 16px; min-height: 46px; }
+  .row .input { text-align: center; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .input::placeholder { color: #8b8e9c; opacity: 1; }
+  .tick { width: 48px; height: 46px; border-radius: 8px; border: 1.5px solid var(--color-neutral-700); background: none; color: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .tick[aria-checked=true] { background: var(--color-accent-300); border-color: var(--color-accent-300); color: #1d1836; }
+  .row.is-done .input { background: var(--color-accent-900); border-color: var(--color-accent-700); }
+  .ex-actions { gap: 0 4px; margin: 2px -8px 0; }
+  .ex-actions .btn { font-size: 14px; padding: 0 8px; min-height: 44px; color: var(--color-accent-300); }
+  .alt-list { margin-top: 0; }
+  .alt-item { display: grid; gap: 2px; text-align: left; background: none; cursor: pointer; padding: 12px; }
+  .alt-name { font-size: 15px; }
+  .alt-reason, .how { font-size: 14px; opacity: 1; color: #b9bac6; margin: 0; }
+  .how { display: grid; gap: 8px; line-height: 1.5; padding-bottom: 6px; }
+  .note-field { margin: 0; min-height: 46px; padding: 10px; background: var(--color-bg); font-size: 16px; }
+  .section-header { font-size: 17px; letter-spacing: 0; text-transform: none; opacity: 1; font-weight: 600; margin: 22px 0 10px; }
+  .tier2-note { font-size: 14px; font-style: normal; opacity: 1; color: #a9abb9; margin: 0 0 12px; }
+  .field-label { display: block; font-size: 14px; color: #a9abb9; margin: 8px 0 6px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 18px 0; }
+  .stats div { display: grid; }
+  .stats strong { font-size: 24px; line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 13px; color: #a9abb9; }
+  .chart svg { display: block; width: 100%; height: auto; }
+  .chart text { fill: #a9abb9; font-size: 13px; }
+  .chart .g { stroke: var(--color-neutral-800); }
+  .chart polyline { fill: none; stroke: #9184d9; stroke-width: 2.5; stroke-linejoin: round; }
+  .chart circle { fill: #d2cefd; }
+  .log-line { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 8px; border-top: 1px solid var(--color-divider); padding: 10px 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .log-line span:first-child { color: #a9abb9; }
+  .footnote { font-size: 13px; opacity: 1; color: #a9abb9; margin: 8px 0 0; }
+  .status { font-size: 15px; color: var(--color-accent-300); }
+  .status:empty { display: none; }
+  input[type=file] { max-width: 100%; min-height: 44px; font-size: 14px; }
+  #warn { background: #6b2430; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; font-size: 15px; text-align: center; }
+  #rest { position: fixed; inset: auto 0 0; z-index: 20; background: #d2cefd; color: #1d1836; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .rest-in { max-width: 452px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  #rest-time { font-size: 30px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 72px; }
+  #rest-name { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; }
+  #rest .btn { color: #1d1836; border-color: #1d183666; flex: none; padding-inline: 12px; }
+  .rest-track { position: absolute; inset: 0 0 auto; height: 4px; background: #9184d9; }
+  #rest-fill { height: 100%; background: #423a6a; }
+  #rest.over { background: #b9f0c8; }
+  .coach { display: grid; gap: 2px; background: var(--color-neutral-800); border-radius: 8px; padding: 10px 12px; font-size: 15px; line-height: 1.4; margin-top: 4px; }
+  .coach strong { font-size: 14px; font-weight: 600; color: #d2cefd; }
+  .coach.k-up { background: #1f4a35; } .coach.k-up strong { color: #b9f0c8; }
+  .coach.k-reset, .coach.k-swap, .coach.k-down { background: #54401d; } .coach.k-reset strong, .coach.k-swap strong, .coach.k-down strong { color: #ffdf9e; }
+  .coach .btn { justify-self: start; margin-top: 8px; border-color: #ffffff55; }
+  .q { margin: 18px 0 22px; } .q h3 { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .choice { min-height: 56px; border: 1.5px solid var(--color-neutral-700); border-radius: 10px; background: none; font-size: 15px; line-height: 1.25; padding: 6px; cursor: pointer; }
+  .choice[aria-checked=true] { background: #d2cefd; color: #1d1836; border-color: #d2cefd; font-weight: 600; }
+  .next-line { margin-bottom: 12px; } .next-name { font-weight: 500; }
+  .memo { background: var(--color-accent-900); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; }
 </style>
+</head>
+<body>
 
+<div id="warn" role="alert" hidden>This browser is not saving your sets. Turn off private browsing, or copy a backup before you close.</div>
 <div class="page">
   <div class="shell" id="root"></div>
+</div>
+<div id="rest" role="timer" aria-label="Rest timer" hidden>
+  <div class="rest-track"><div id="rest-fill"></div></div>
+  <div class="rest-in"><span id="rest-time"></span><span id="rest-name"></span><button class="btn btn-secondary" id="rest-add">+30 s</button><button class="btn btn-secondary" id="rest-skip">Skip</button></div>
 </div>
 
 <script>
@@ -183,6 +311,7 @@
     next: '<path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/>',
     sparkle: '<path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88Z"/>',
     plus: '<path d="M228,128a8,8,0,0,1-8,8H136v84a8,8,0,0,1-16,0V136H36a8,8,0,0,1,0-16h84V36a8,8,0,0,1,16,0v84h84A8,8,0,0,1,228,128Z"/>',
+    check: '<path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z" stroke="currentColor" stroke-width="12"/>',
     x: '<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/>',
     clock: '<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,104a8,8,0,0,1-3.31,6.5l-40,32a8,8,0,1,1-10-12.5L120,124.28V72a8,8,0,0,1,16,0Z"/>',
     download: '<path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,132.69V32a8,8,0,0,0-16,0v100.69L93.66,106.34a8,8,0,0,0-11.32,11.32Z"/>',
@@ -217,8 +346,8 @@
   // ---------------------------------------------------------------------
   // Program data — v4, issued 7 Dec 2026
   // ---------------------------------------------------------------------
-  var PROGRAM_VERSION = 'v4.0';
-  var PROGRAM_ISSUED = '7 December 2026';
+  var PROGRAM_VERSION = 'v4.1';
+  var PROGRAM_ISSUED = '22 December 2026';
   // New per-set target weights (exd.targets) show as placeholders until you
   // log that exercise on or after this date; after that your own history wins.
   var TARGETS_FROM = '2026-12-07';
@@ -230,22 +359,23 @@
   function buildProgram() {
     return [
       { id: 'mon', label: 'Mon', dow: 1, title: 'Upper 1 — Strength', focus: 'Heavy pressing and pulling, then lats and side delts. Dumbbells only for shoulders here.', added: '20 min incline treadmill after', dayNote: "Dec 2026 (v4): back width and rounder shoulders are the priority. The T-Bar row makes way for a one-arm DB row (elbow to hip = lats, the ’wings’). Cable laterals become DB laterals, since Monday’s gym limits you to dumbbells for shoulders. No barbell military press — seated DB press stays, given the rotator cuff history. Strength lifts keep the top set + back-off format (a reverse pyramid): heaviest set while you’re fresh. Superset the row with the flat DB press to stay near 70 min.", exercises: [
-        { name: 'Incline Barbell Press', setsReps: '5 x 5', rest: '2.5-3 min', weight: 'Top 100kg x5, back-off 90kg x5', rule: '+2.5kg to top and back-offs after 2 clean sessions at RIR 1-2 — next stop 102.5 / 92.5kg', note: 'Unchanged. Warm up: bar x10, 60x5, 80x3, 90x1. You keep dropping the 5th set — do it, it’s the cheapest chest volume you have.', reload: true },
+        { from: '2026-12-21', seedFrom: 'thu-incline-dumbbell-press', targets: ['42.5','40'], name: 'Incline Dumbbell Press (Heavy)', setsReps: '4 x 5-6', rest: '2.5-3 min', weight: 'Top 42.5kg/hand x5-6, back-off 40kg/hand x6', rule: '+2.5kg/hand on the top set after 2 sessions of 6 clean reps on every set, pain-free', note: 'Replaces the Incline Barbell Press. Warm up 22.5kg x10, 30kg x5, 35kg x3. Bench at 30-45 degrees, slight neutral grip at the bottom to spare the shoulder. Thursday stays the lighter 8-10 rep day.', reload: true },
+        { until: '2026-12-20', name: 'Incline Barbell Press', setsReps: '5 x 5', rest: '2.5-3 min', weight: 'Top 100kg x5, back-off 90kg x5', rule: '+2.5kg to top and back-offs after 2 clean sessions at RIR 1-2 — next stop 102.5 / 92.5kg', note: 'Unchanged. Warm up: bar x10, 60x5, 80x3, 90x1. You keep dropping the 5th set — do it, it’s the cheapest chest volume you have.', reload: true },
         { targets: ['20','17.5'], name: 'Weighted Pull-Ups', setsReps: '4 x 6-8', rest: '2 min', weight: 'Top +20kg, back-off +17.5kg', rule: '+2.5kg once all 4 sets hit 8', note: 'Lats are the priority now. Full hang at the bottom, drive the elbows down to the ribs. Last set has been sliding to 5-6 — hold the weight until it’s 8,8,8,8.' },
-        { phaseStart: '2026-12-07', targets: ['32.5'], name: 'One-Arm DB Row', setsReps: '3 x 8-12 /arm', rest: '60 sec', weight: 'Start ~32.5kg — rep 12 at RIR 2', rule: '+2.5kg once 12 clean on all 3 sets, each arm', note: 'New — replaces the T-Bar row. Pull the dumbbell toward your HIP, not your chest, elbow close to the body; let the shoulder blade stretch forward at the bottom. Starting load is an estimate — adjust after set 1.', superset: 'Superset with Flat Dumbbell Press — row both arms, 60 sec, press, 60 sec.' },
+        { from: '2026-12-07', targets: ['32.5'], name: 'One-Arm DB Row', setsReps: '3 x 8-12 /arm', rest: '60 sec', weight: 'Start ~32.5kg — rep 12 at RIR 2', rule: '+2.5kg once 12 clean on all 3 sets, each arm', note: 'New — replaces the T-Bar row. Pull the dumbbell toward your HIP, not your chest, elbow close to the body; let the shoulder blade stretch forward at the bottom. Starting load is an estimate — adjust after set 1.', superset: 'Superset with Flat Dumbbell Press — row both arms, 60 sec, press, 60 sec.' },
         { targets: ['42.5'], name: 'Flat Dumbbell Press', setsReps: '3 x 8-10', rest: '60 sec', weight: '42.5kg/hand', rule: '+2.5kg/hand once 10,10,10 clean and pain-free', note: '42.5kg x10 on 16 Nov — your June number is back. Back to 3 sets to make room for back work.', reload: true, superset: 'Superset with One-Arm DB Row.' },
         { name: 'Pec Deck', history: ['mon-3'], setsReps: '3 x 12-15', rest: '60 sec', weight: '35kg', rule: '+5kg once 15,15,15 clean', note: 'Stop the stretch where you feel the pec, not the front of the shoulder. Last set: drop 10kg and run to failure.' },
         { name: 'Seated DB Shoulder Press', setsReps: '3 x 8-10', rest: '2 min', weight: '32.5kg/hand', rule: '+2.5kg/hand once 10,10,10 clean and pain-free', note: 'Seated, not barbell military — kinder to the cuff. 32.5kg x10,10,8,8 on 16 Nov. Back to 3 sets now that laterals carry more of the shoulder work.', reload: true },
-        { phaseStart: '2026-12-07', targets: ['12.5'], name: 'DB Lateral Raise', setsReps: '3 x 12-20', rest: '60 sec', weight: '12.5kg', rule: '+2.5kg once 20 clean on the first 2 sets', note: 'Replaces the cable lateral (dumbbells only on Mondays). Lean slightly forward, lead with the elbow, stop at shoulder height. Last set: drop to ~8kg and rep to failure.' },
+        { from: '2026-12-07', targets: ['12.5'], name: 'DB Lateral Raise', setsReps: '3 x 12-20', rest: '60 sec', weight: '12.5kg', rule: '+2.5kg once 20 clean on the first 2 sets', note: 'Replaces the cable lateral (dumbbells only on Mondays). Lean slightly forward, lead with the elbow, stop at shoulder height. Last set: drop to ~8kg and rep to failure.' },
         { name: 'Hanging Leg Raise', setsReps: '3 x 10-12', rest: '60 sec', weight: 'Bodyweight', rule: 'Add ankle weight once 12 strict reps x3 is easy', note: 'For the lower abs: curl the pelvis UP toward the ribs at the top — lifting the legs alone is mostly hip flexors. Slow descent, no swing.' },
         { section: 'TIER 2 — IF TIME ALLOWS', tier: 2, name: 'Face Pull', setsReps: '2-3 x 15', rest: '45 sec', weight: '20kg', rule: 'Reps and quality before load.', note: 'Cheap cuff insurance on your heavy press day.' },
       ], tier2Note: 'Only if you are under ~65 min.' },
 
       { id: 'tue', label: 'Tue', dow: 2, title: 'Lower Strength', focus: 'Heaviest lower day. Knee warm-up first, then squats.', added: 'Nothing — protect this session', dayNote: "Dec 2026 (v4): a light leg extension warm-up opens the session for the knee. Leg Press becomes a ramp — add weight each set as the reps drop (12, 10, 8). Squat and RDL keep their current formats. Hamstrings: RDL + seated leg curl here, hip thrust + lying leg curl on Friday.", exercises: [
-        { phaseStart: '2026-12-07', name: 'Leg Extension — warm-up', setsReps: '2 x 15', rest: '45 sec', weight: 'Light', rule: 'Never heavy — this is a knee warm-up, not a working set.', note: 'New. Slow, pain-free range, 1 sec squeeze at the top. If the knee is grumpy, do 3 x 30 sec holds at ~60° instead.' },
+        { from: '2026-12-07', name: 'Leg Extension — warm-up', setsReps: '2 x 15', rest: '45 sec', weight: 'Light', rule: 'Never heavy — this is a knee warm-up, not a working set.', note: 'New. Slow, pain-free range, 1 sec squeeze at the top. If the knee is grumpy, do 3 x 30 sec holds at ~60° instead.' },
         { targets: ['120','110'], name: 'Back Squat', setsReps: '5 x 5', rest: '2.5-3 min', weight: 'Top 120kg x5, back-off 110kg x5', rule: '+2.5-5kg to top set when 5 clean reps hit at RIR 2', note: '120 / 110kg x5 on 10 and 24 Nov. Knee pain-gating still applies — autoregulate down 5-10% on bad-sleep days.' },
         { targets: ['100'], name: 'Romanian Deadlift', setsReps: '4 x 8', rest: '2 min', weight: '100kg', rule: '+5kg once all 4 sets hit 8 clean twice', note: '100kg x8 on all 4 sets on 10 and 24 Nov — ready for 105kg if it felt clean.' },
-        { targets: ['220','240','260'], targetOverride: { sets: 3, reps: 8 }, name: 'Leg Press', setsReps: '3 sets ramp: 12 / 10 / 8', rest: '90 sec', weight: 'e.g. 220 → 240 → 260kg', rule: 'Add 10kg across the ramp once you hit 12, 10 and 8 with a rep to spare', note: 'New format — ascending pyramid. Each set heavier, fewer reps. Last logged 240kg x10 x3 (10 Nov). Full range, don’t lock the knees hard.' },
+        { targets: ['220','240','260'], reps: [12,10,8], targetOverride: { sets: 3, reps: 8 }, name: 'Leg Press', setsReps: '3 sets ramp: 12 / 10 / 8', rest: '90 sec', weight: 'e.g. 220 → 240 → 260kg', rule: 'Add 10kg across the ramp once you hit 12, 10 and 8 with a rep to spare', note: 'New format — ascending pyramid. Each set heavier, fewer reps. Last logged 240kg x10 x3 (10 Nov). Full range, don’t lock the knees hard.' },
         { targets: ['37.5'], name: 'Seated Leg Curl', setsReps: '3 x 12-15', rest: '60 sec', weight: '37.5kg', rule: 'Reps first to 15, then add weight', note: '35kg x15,15,15 on 10 Nov — move up. Slow eccentric.' },
         { targets: ['50'], name: 'Standing Calf Raise', setsReps: '3 x 12-15', rest: '60 sec', weight: '50kg', rule: '+5kg once 15 reps on all 3 sets', note: 'Pause 1 sec at the stretch. Last set: to failure, then 5 half-reps at the bottom.', superset: 'Superset with Cable Crunch.' },
         { name: 'Cable Crunch', setsReps: '3 x 15', rest: '60 sec', weight: '28.5kg', rule: '+2.5kg once 15,15,15 clean', note: "Round the spine — don't just hinge at the hips.", superset: 'Superset with Standing Calf Raise.' },
@@ -254,40 +384,41 @@
       ], tier2Note: 'Full rest on the heavy sets first, then the extras. If the session felt heavy, stop.' },
 
       { id: 'wed', label: 'Wed', dow: 3, title: 'Arms + Side Delts', focus: 'Main arm session — plus your second side-delt hit of the week.', added: null, dayNote: "Dec 2026 (v4): Standing DB Curl replaces the Barbell Curl for 4 weeks (stuck at 45/40kg since 11 Nov, and dumbbells are easier on the elbow). Barbell Curl comes back from 4 Jan. Triceps are unchanged: close grip bench, overhead extension and rope pushdown — 10 direct sets. DB Lateral Raise added as your second shoulder day.", exercises: [
-        { phaseStart: '2026-12-07', targets: ['17.5'], name: 'Standing DB Curl', setsReps: '4 x 8-10', rest: '90 sec', weight: 'Start ~17.5kg/hand', rule: '+2.5kg/hand once 10 on all 4 sets', note: 'New — 4-week block (Barbell Curl back on 4 Jan). Both arms together or alternating, palms turning up as you lift. Elbows pinned, no swing. Starting load is an estimate — adjust after set 1.' },
+        { from: '2027-01-04', targets: ['45','40'], name: 'Barbell Curl', setsReps: '4 x 6-8', rest: '2 min', weight: 'Top 45kg, back-off 40kg', rule: '+2.5kg to top set once 8 clean reps hit', note: 'Back after the 4-week dumbbell block. Strict form, no torso swing. If the elbow complains, swap to the EZ-bar.' },
+        { from: '2026-12-07', until: '2027-01-03', targets: ['17.5'], name: 'Standing DB Curl', setsReps: '4 x 8-10', rest: '90 sec', weight: 'Start ~17.5kg/hand', rule: '+2.5kg/hand once 10 on all 4 sets', note: 'New — 4-week block (Barbell Curl back on 4 Jan). Both arms together or alternating, palms turning up as you lift. Elbows pinned, no swing. Starting load is an estimate — adjust after set 1.' },
         { targets: ['75'], name: 'Close Grip Bench Press', setsReps: '3 x 8-10', rest: '2 min', weight: '75kg (total bar weight)', rule: '+2.5kg once 10,10,10 hit', note: '80kg x10 x3 on 11 and 18 Nov, then 70kg on 25 Nov — settle at 75kg and build back. Elbows tucked, bar to lower chest, safeties set.' },
         { targets: ['15'], name: 'Incline DB Curl', setsReps: '3 x 10-12', rest: '90 sec', weight: '15kg/hand', rule: '+1-2kg/hand once 12,12,12 hit', note: 'You hit 15,12,15 on 25 Nov — 12 on every set and you move to 16-17.5kg. Full stretch at the bottom.', superset: 'Superset with Overhead Cable Extension.' },
         { targets: ['52.5'], name: 'Overhead Cable Extension', setsReps: '4 x 10-12', rest: '90 sec', weight: '52.5kg', rule: '+2.5kg once all 4 sets hit 12', note: '50kg x12,12,12,15 on 11 Nov — time to move up. Ease into the end range.', superset: 'Superset with Incline DB Curl.' },
         { targets: ['40'], name: 'Cable Hammer Curl (rope)', setsReps: '3 x 12-15', rest: '60 sec', weight: '40kg', rule: '+2.5kg once 15,15,15 clean', note: 'Arm thickness (brachialis). Drop-set the final set.', superset: 'Superset with Rope Pushdown.' },
         { targets: ['55'], name: 'Rope Pushdown', setsReps: '3 x 12-15', rest: '60 sec', weight: '55kg', rule: '+2.5kg once 15,15,15 clean', note: 'Drop-set the final set.', superset: 'Superset with Cable Hammer Curl.' },
-        { phaseStart: '2026-12-07', targets: ['10'], name: 'DB Lateral Raise', setsReps: '3 x 15', rest: '45 sec', weight: '10kg', rule: '+2.5kg once 15,15,15 clean', note: 'New — your 2nd side-delt day. Lighter than Monday, strict, constant tension.' },
+        { from: '2026-12-07', targets: ['10'], name: 'DB Lateral Raise', setsReps: '3 x 15', rest: '45 sec', weight: '10kg', rule: '+2.5kg once 15,15,15 clean', note: 'New — your 2nd side-delt day. Lighter than Monday, strict, constant tension.' },
         { name: 'Ab Wheel', setsReps: '3 x 10-12', rest: '60 sec', weight: 'Bodyweight', rule: 'Roll out further once 12 controlled reps x3', note: 'Brace hard, no lower back sag.' },
         { section: 'TIER 2 — IF TIME ALLOWS', tier: 2, name: 'EZ-Bar Reverse Curl', setsReps: '3 x 12-15', rest: '60 sec', weight: '20kg', rule: 'Reps before load.', note: 'Brachialis/forearm work — supports grip for pull-ups and rows.' },
       ], tier2Note: 'Skip on padel days.' },
 
-      { id: 'thu', label: 'Thu', dow: 4, title: 'Upper 2 — Hypertrophy (Champs, Festival Plaza)', focus: 'Back width, upper chest and 3D shoulders on the bigger gym’s machines.', added: '20 min incline treadmill after (skip on padel days)', dayNote: "Dec 2026 (v4): new gym on Thursdays — treat the first session as calibration, because machine weights differ between gyms. Machine Shoulder Press is out (incline pressing already covers the front delts); that time goes to the lateral raise machine. Preacher curl and triceps machine are out too — Wednesday covers arms. Three supersets keep this near 70 min. Padel the same day? Lift in the morning and keep the drop set at RIR 2.", exercises: [
+      { id: 'thu', label: 'Thu', dow: 4, title: 'Upper 2 — Hypertrophy', focus: 'Back width, upper chest and 3D shoulders on the bigger gym’s machines.', added: '20 min incline treadmill after (skip on padel days)', dayNote: "Dec 2026 (v4): new gym on Thursdays — treat the first session as calibration, because machine weights differ between gyms. Machine Shoulder Press is out (incline pressing already covers the front delts); that time goes to the lateral raise machine. Preacher curl and triceps machine are out too — Wednesday covers arms. Three supersets keep this near 70 min. Padel the same day? Lift in the morning and keep the drop set at RIR 2.", exercises: [
         { targets: ['42.5'], name: 'Incline Dumbbell Press', setsReps: '4 x 8-10', rest: '90 sec', weight: '42.5kg/hand', rule: '+2.5kg/hand after 2 sessions of 10 on all 4 sets, pain-free', note: '42.5kg x10,10,9,8 on 19 Nov — hold until it’s 10 on all four.', reload: true },
         { targets: ['60'], name: 'Lat Pulldown / Single-Arm Pulldown', setsReps: '3 x 10-12', rest: '90 sec', weight: '60kg (recalibrate on the new machine)', rule: '+5kg once 12 clean on all 3 sets', note: 'Slightly wider than shoulder grip, pull to the upper chest, elbows down and back. Full stretch at the top every rep — that’s where width is built.' },
-        { history: ['thu-2'], targets: ['60','65','70'], targetOverride: { sets: 3, reps: 8 }, name: 'Seated Chest Press Machine', setsReps: '3 sets ramp: 12 / 10 / 8', rest: '60 sec', weight: 'e.g. 60 → 65 → 70kg', rule: '+5kg across the ramp once you hit 12, 10 and 8 clean and pain-free', note: 'New format — ascending pyramid. 65kg x12 was your last. Fixed path, so the last set can go to failure.', reload: true, superset: 'Superset with Seated Cable Row — press, 60 sec, row, 60 sec.' },
-        { phaseStart: '2026-12-07', name: 'Seated Cable Row', setsReps: '3 x 10-12', rest: '60 sec', weight: 'Start ~55kg — rep 12 at RIR 2', rule: '+5kg once 12,12,12 clean', note: 'New. Neutral close grip (V-handle), elbows tucked, pull to the belly button. Let the shoulders reach forward at the stretch, then drive the elbows back past the ribs.', superset: 'Superset with Seated Chest Press Machine.' },
+        { history: ['thu-2'], targets: ['60','65','70'], reps: [12,10,8], targetOverride: { sets: 3, reps: 8 }, name: 'Seated Chest Press Machine', setsReps: '3 sets ramp: 12 / 10 / 8', rest: '60 sec', weight: 'e.g. 60 → 65 → 70kg', rule: '+5kg across the ramp once you hit 12, 10 and 8 clean and pain-free', note: 'New format — ascending pyramid. 65kg x12 was your last. Fixed path, so the last set can go to failure.', reload: true, superset: 'Superset with Seated Cable Row — press, 60 sec, row, 60 sec.' },
+        { from: '2026-12-07', name: 'Seated Cable Row', setsReps: '3 x 10-12', rest: '60 sec', weight: 'Start ~55kg — rep 12 at RIR 2', rule: '+5kg once 12,12,12 clean', note: 'New. Neutral close grip (V-handle), elbows tucked, pull to the belly button. Let the shoulders reach forward at the stretch, then drive the elbows back past the ribs.', superset: 'Superset with Seated Chest Press Machine.' },
         { targets: ['25'], name: 'Cable Fly', setsReps: '3 x 12-15', rest: '45 sec', weight: '25kg', rule: '+2.5kg once 15,15,15 clean', note: 'Now LOW-TO-HIGH: pulleys at the bottom, sweep the hands up to chin height — upper chest, which you like for the stretch. Stop where you feel the pec, not the front delt.', superset: 'Superset with Straight-Arm Cable Pulldown.' },
-        { phaseStart: '2026-12-07', name: 'Straight-Arm Cable Pulldown', setsReps: '3 x 12-15', rest: '60 sec', weight: 'Start ~20kg — rep 15 at RIR 2', rule: '+2.5kg once 15,15,15 clean', note: 'New — classic bodybuilder lat-width move. Rope or straight bar, slight forward lean, arms long, sweep down to the thighs and squeeze the lats. No elbow bend.', superset: 'Superset with Cable Fly.' },
-        { phaseStart: '2026-12-07', name: 'Lateral Raise Machine', setsReps: '3 x 12-15', rest: '60 sec', weight: 'Set 1: rep 15 at RIR 2', rule: '+1 plate once 15 clean on the 2 straight sets', note: 'New. 2 straight sets, then a drop set on the LAST set only: failure, drop ~30%, failure again. If it’s going well after 3-4 weeks, add a drop on set 2 as well.' },
-        { phaseStart: '2026-12-07', name: 'Reverse Pec Deck', setsReps: '3 x 15', rest: '45 sec', weight: 'Moderate — rep 15 at RIR 1-2', rule: '+1 plate once 15,15,15 clean', note: 'New — replaces the DB rear delt fly. Rear delts make the shoulder look round from the side and back. Arms nearly straight, lead with the pinkies, no shrug.', superset: 'Superset with Shrug.' },
-        { phaseStart: '2026-12-07', targets: ['35'], name: 'Shrug', setsReps: '3 x 10-12', rest: '60 sec', weight: 'DB ~35kg/hand or shrug machine', rule: '+2.5kg/hand once 12,12,12 with a 1 sec hold', note: 'New — traps. Straight up toward the ears, 1 sec hold at the top, slow down. No rolling the shoulders.', superset: 'Superset with Reverse Pec Deck.' },
+        { from: '2026-12-07', name: 'Straight-Arm Cable Pulldown', setsReps: '3 x 12-15', rest: '60 sec', weight: 'Start ~20kg — rep 15 at RIR 2', rule: '+2.5kg once 15,15,15 clean', note: 'New — classic bodybuilder lat-width move. Rope or straight bar, slight forward lean, arms long, sweep down to the thighs and squeeze the lats. No elbow bend.', superset: 'Superset with Cable Fly.' },
+        { from: '2026-12-07', name: 'Lateral Raise Machine', setsReps: '3 x 12-15', rest: '60 sec', weight: 'Set 1: rep 15 at RIR 2', rule: '+1 plate once 15 clean on the 2 straight sets', note: 'New. 2 straight sets, then a drop set on the LAST set only: failure, drop ~30%, failure again. If it’s going well after 3-4 weeks, add a drop on set 2 as well.' },
+        { from: '2026-12-07', name: 'Reverse Pec Deck', setsReps: '3 x 15', rest: '45 sec', weight: 'Moderate — rep 15 at RIR 1-2', rule: '+1 plate once 15,15,15 clean', note: 'New — replaces the DB rear delt fly. Rear delts make the shoulder look round from the side and back. Arms nearly straight, lead with the pinkies, no shrug.', superset: 'Superset with Shrug.' },
+        { from: '2026-12-07', targets: ['35'], name: 'Shrug', setsReps: '3 x 10-12', rest: '60 sec', weight: 'DB ~35kg/hand or shrug machine', rule: '+2.5kg/hand once 12,12,12 with a 1 sec hold', note: 'New — traps. Straight up toward the ears, 1 sec hold at the top, slow down. No rolling the shoulders.', superset: 'Superset with Reverse Pec Deck.' },
         { section: 'TIER 2 — IF TIME ALLOWS', tier: 2, name: 'Face Pull', setsReps: '2 x 15', rest: '45 sec', weight: '20kg', rule: 'Reps and quality before load.', note: 'Cuff insurance. Pull to the forehead, external rotation at the top.' },
         { tier: 2, name: 'Band External Rotation', setsReps: '2 x 15 /arm', rest: '30 sec', weight: 'Light band', rule: 'Never progress to heavy — this is insurance, not training.', note: 'Fine as a warm-up before the incline press too.' },
         { tier: 2, name: 'Ab Wheel', setsReps: '3 x 10-12', rest: '60 sec', weight: 'Bodyweight', rule: 'Roll out further once 12 controlled reps x3', note: 'Brace hard, no lower back sag.' },
       ], tier2Note: 'Only if you are still under ~65 min. On padel days skip all three.' },
 
       { id: 'fri', label: 'Fri', dow: 5, title: 'Lower Hypertrophy', focus: 'Quads, glutes, hamstrings — plus direct lower-ab work.', added: 'Nothing — cheat dinner tonight', dayNote: "Dec 2026 (v4): Leg Extension moves into the main session, back to back with the Lying Leg Curl. Reverse Crunch replaces the Woodchopper for the lower abs. Hack squat stays a ramp.", exercises: [
-        { targets: ['60','70','80','85'], targetOverride: { sets: 4, reps: 8 }, name: 'Hack Squat Machine', setsReps: '4 sets ramp: 10-12 → 8', rest: '90 sec', weight: 'e.g. 60 → 70 → 80 → 85kg', rule: 'Add 5kg across the ramp once the top set hits 8 clean', note: 'Unchanged format — you already ramp this (50→80kg on 13 Nov). Knee permitting.' },
+        { targets: ['60','70','80','85'], reps: [10,10,8,8], targetOverride: { sets: 4, reps: 8 }, name: 'Hack Squat Machine', setsReps: '4 sets ramp: 10-12 → 8', rest: '90 sec', weight: 'e.g. 60 → 70 → 80 → 85kg', rule: 'Add 5kg across the ramp once the top set hits 8 clean', note: 'Unchanged format — you already ramp this (50→80kg on 13 Nov). Knee permitting.' },
         { targets: ['120'], name: 'Hip Thrust Machine', setsReps: '3 x 10', rest: '90 sec', weight: '120kg', rule: '+5kg once 10,10,10 with full tension', note: '120kg x10 x3 for four sessions — try 125kg. 3 sec down, 1 sec pause.' },
         { targets: ['17.5'], name: 'Bulgarian Split Squat', setsReps: '3 x 10 /leg', rest: '90 sec', weight: '17.5kg DBs', rule: '+2.5kg once 10/leg controlled on all 3 sets', note: '15kg x10 x3 twice — move up. Knee permitting.' },
         { name: 'Leg Extension', setsReps: '3 x 12-15', rest: '60 sec', weight: 'Moderate', rule: 'Reps first to 15, then add weight', note: 'Moved into the main session. 2 sec up, 1 sec squeeze, 3 sec down. Start at ~90° knee bend, no hard lockout — patellofemoral-friendly.', superset: 'Superset with Lying Leg Curl — extension, straight into curl, 60 sec rest.' },
         { targets: ['37.5'], name: 'Lying Leg Curl', setsReps: '3 x 12-15', rest: '60 sec', weight: '37.5kg', rule: 'Reps first to 15, then add weight', note: '35kg x15,15 on 4 Dec — move up. Slow eccentric, full squeeze.', superset: 'Superset with Leg Extension.' },
         { targets: ['60'], name: 'Seated Calf Raise', setsReps: '3 x 15', rest: '60 sec', weight: '60kg', rule: '+5kg once 15 reps on all 3 sets', note: '2 sec pause at the bottom. Last set: to failure, then 5 half-reps.', superset: 'Superset with Reverse Crunch.' },
-        { phaseStart: '2026-12-07', name: 'Reverse Crunch', setsReps: '3 x 12', rest: '60 sec', weight: 'Bodyweight', rule: 'Slow the lowering to 3 sec, then add an incline bench', note: 'New — lower abs. Lying down, knees bent, curl the hips off the floor toward the ribs, lower slowly. Visibility still comes from body fat — this builds the muscle underneath.', superset: 'Superset with Seated Calf Raise.' },
+        { from: '2026-12-07', name: 'Reverse Crunch', setsReps: '3 x 12', rest: '60 sec', weight: 'Bodyweight', rule: 'Slow the lowering to 3 sec, then add an incline bench', note: 'New — lower abs. Lying down, knees bent, curl the hips off the floor toward the ribs, lower slowly. Visibility still comes from body fat — this builds the muscle underneath.', superset: 'Superset with Seated Calf Raise.' },
         { section: 'TIER 2 — IF TIME ALLOWS', tier: 2, name: 'Seated Calf Raise — 4th set', setsReps: '1 x 15', rest: '60 sec', weight: '60kg', rule: 'Restores the original 4 sets.', note: '2 sec pause at the bottom.' },
         { tier: 2, name: 'Hip Thrust — 4th set', setsReps: '1 x 10', rest: '90 sec', weight: '120kg', rule: 'Only if the session still feels fresh.', note: 'Drop this first if anything has to go.' },
       ], tier2Note: "Friday carries the least risk from added volume — nothing here touches the shoulder." },
@@ -309,6 +440,10 @@
   // name>". Reload-flagged lifts get alternatives chosen to keep shoulder
   // stress equal to or lower than the prescribed exercise, not just "similar".
   var ALTERNATIVES = {
+    'mon-incline-dumbbell-press-heavy': [
+      { name: 'Incline Barbell Press', reason: 'Your previous Monday opener, if the heavy dumbbells are taken.' },
+      { name: 'Incline Machine Press', reason: 'Fixed path, less for the shoulder to stabilize.' },
+    ],
     'mon-one-arm-db-row': [
       { name: 'Seated Single-Arm Row Machine', reason: 'Same elbow-to-hip path on a fixed machine if the bench is taken.' },
       { name: 'Chest Supported Row (T-Bar)', reason: 'Your old Monday row if dumbbells are busy.' },
@@ -572,7 +707,12 @@
     return 90;
   }
 
-  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function num(v) { var m = String(v == null ? '' : v).replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+  function fmt(n) { return String(Math.round(n * 10) / 10); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  // Local calendar date. (toISOString is UTC, so before 4am in Dubai it was yesterday.)
+  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayISO() { return isoOf(new Date()); }
 
   // ---------------------------------------------------------------------
   // State + persistence
@@ -637,524 +777,774 @@
     return out;
   }
 
+
+  // The older Claude-hosted copy used the v2 key but the flat v1 shape.
+  function nestFlat(old) {
+    var out = {};
+    Object.keys(old || {}).forEach(function (date) {
+      var e = old[date];
+      if (!e || !e.dayId) return;
+      if (!out[e.dayId]) out[e.dayId] = {};
+      var ex = Object.assign({}, e.ex || {});
+      // On that copy Monday's first lift became the heavy incline DB press on 21 Dec 2026.
+      if (e.dayId === 'mon' && date >= '2026-12-21' && ex['mon-0']) {
+        ex['mon-incline-dumbbell-press-heavy'] = ex['mon-0'];
+        delete ex['mon-0'];
+      }
+      out[e.dayId][date] = { ex: ex };
+    });
+    return out;
+  }
   function loadSessions() {
     try {
       var rawV3 = localStorage.getItem(STORE_KEY);
-      if (rawV3) return JSON.parse(rawV3);
+      if (rawV3) return JSON.parse(rawV3) || {};
     } catch (e) {}
-    var v2Shape = null;
-    try {
-      var rawV2 = localStorage.getItem(LEGACY_STORE_KEY_V2);
-      if (rawV2) v2Shape = JSON.parse(rawV2);
-    } catch (e) {}
-    if (!v2Shape) v2Shape = migrateV1ToV2();
-    return migrateV2ToV3(v2Shape);
+    var v2 = null;
+    try { v2 = JSON.parse(localStorage.getItem(LEGACY_STORE_KEY_V2) || 'null'); } catch (e) {}
+    if (v2 && Object.keys(v2).some(function (k) { return /^\d{4}-/.test(k); })) v2 = nestFlat(v2);
+    return migrateV2ToV3(v2 || migrateV1ToV2());
   }
+
+  var saveFailed = false;
   function saveSessions() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state.sessions)); } catch (e) {}
+    var bad = false;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state.sessions)); } catch (e) { bad = true; }
+    if (bad !== saveFailed) { saveFailed = bad; warnBar.hidden = !bad; }
+  }
+  // Which screen you were on and the running timer, so a phone that reloads
+  // the tab mid-session puts you back where you were.
+  function saveUI() {
+    try {
+      sessionStorage.setItem('gymTracker.ui', JSON.stringify({ view: state.view, day: state.activeDayId, date: state.activeDate, on: todayISO(), rest: rest, y: window.scrollY }));
+    } catch (e) {}
   }
 
-  var state = {
-    view: 'home',
-    activeDayId: null,
-    activeDate: todayISO(),
-    sessions: loadSessions(),
-    restTimers: {},
-    showProtocol: false,
-    showChangelog: false,
-    altOpen: {},
-  };
+  var state = { view: 'home', activeDayId: null, activeDate: todayISO(), sessions: loadSessions(), altOpen: {}, infoOpen: {}, progressKey: null };
+  var rest = null; // { end, total, name }
 
+  function exIdOf(day, exd) { return day.id + '-' + slugify(exd.name); }
+  function dayById(id) { return PROGRAM.filter(function (d) { return d.id === id; })[0]; }
+  function hasLog(e) { return !!e && ((e.rows || []).some(function (r) { return r && (r.w || r.r || r.done); }) || !!e.note); }
+  function getEx(dayId, date, exId) {
+    var s = state.sessions[dayId] && state.sessions[dayId][date];
+    return (s && s.ex && s.ex[exId]) || null;
+  }
+  // The program on a given date: lifts can start (from) and stop (until) on a
+  // date, and anything already logged that day always stays visible.
+  function exercisesOn(day, date) {
+    return day.exercises.filter(function (exd) {
+      if (hasLog(getEx(day.id, date, exIdOf(day, exd)))) return true;
+      return !(exd.from && date < exd.from) && !(exd.until && date > exd.until);
+    });
+  }
   function ensureExercise(date, dayId, exId) {
-    if (!state.sessions[dayId]) state.sessions[dayId] = {};
-    if (!state.sessions[dayId][date]) state.sessions[dayId][date] = { ex: {} };
-    if (!state.sessions[dayId][date].ex[exId]) state.sessions[dayId][date].ex[exId] = { rows: [], note: '' };
-    return state.sessions[dayId][date].ex[exId];
+    var s = state.sessions;
+    if (!s[dayId]) s[dayId] = {};
+    if (!s[dayId][date]) s[dayId][date] = { ex: {} };
+    if (!s[dayId][date].ex) s[dayId][date].ex = {};
+    if (!s[dayId][date].ex[exId]) s[dayId][date].ex[exId] = { rows: [], note: '' };
+    if (!s[dayId][date].ex[exId].rows) s[dayId][date].ex[exId].rows = [];
+    return s[dayId][date].ex[exId];
   }
-  function ensureRow(entry, rowIdx) {
-    while (entry.rows.length <= rowIdx) entry.rows.push({ w: '', r: '', done: false });
-    return entry.rows[rowIdx];
-  }
-
-  function setRowValue(date, dayId, exId, rowIdx, field, value) {
-    var entry = ensureExercise(date, dayId, exId);
-    ensureRow(entry, rowIdx)[field] = value;
-    saveSessions();
-    render();
-  }
-  function toggleDone(date, dayId, exId, rowIdx) {
-    var entry = ensureExercise(date, dayId, exId);
-    var row = ensureRow(entry, rowIdx);
-    row.done = !row.done;
-    saveSessions();
-    render();
-  }
-  function addExtraSet(date, dayId, exId) {
-    ensureExercise(date, dayId, exId).rows.push({ w: '', r: '', done: false });
-    saveSessions();
-    render();
-  }
-  function removeRow(date, dayId, exId, rowIdx) {
-    ensureExercise(date, dayId, exId).rows.splice(rowIdx, 1);
-    saveSessions();
-    render();
-  }
-  function updateNote(date, dayId, exId, value) {
-    ensureExercise(date, dayId, exId).note = value;
-    saveSessions();
-    render();
+  function ensureRow(entry, i) {
+    while (entry.rows.length <= i) entry.rows.push({ w: '', r: '', done: false });
+    return entry.rows[i];
   }
 
-  // The most recent earlier session of this exercise with anything logged,
-  // for a quick "last time" read-out on the card.
-  function getLastSession(dayId, exId, beforeDate, historyKeys) {
-    var dayObj = state.sessions[dayId] || {};
-    var keys = [exId].concat(historyKeys || []);
-    var best = null;
-    keys.forEach(function (key) {
+  // Earlier sessions of this lift, newest first. A swapped-in lift only
+  // compares with sessions where you did that same swap.
+  function pastSessions(dayId, exId, before, historyKeys, alt) {
+    var dayObj = state.sessions[dayId] || {}, out = [];
+    [exId].concat(historyKeys || []).forEach(function (key) {
       Object.keys(dayObj).forEach(function (d) {
-        if (d >= beforeDate || !dayObj[d].ex || !dayObj[d].ex[key]) return;
-        var rows = (dayObj[d].ex[key].rows || []).filter(function (r) { return r.w || r.r; });
-        if (rows.length && (!best || d > best.date)) best = { date: d, rows: rows };
+        var e = dayObj[d].ex && dayObj[d].ex[key];
+        if (d >= before || !e || (e.alt || '') !== (alt || '')) return;
+        var rows = (e.rows || []).filter(function (r) { return r && (r.w || r.r); });
+        if (rows.length) out.push({ date: d, rows: rows });
+      });
+    });
+    return out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+  function shortDate(iso) { return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); }
+  function formatRows(rows) {
+    var shown = rows.slice(0, 6).map(function (r) { return (r.w || '—') + (r.r ? '×' + r.r : ''); });
+    if (rows.length > 6) shown.push('+' + (rows.length - 6) + ' more');
+    return shown.join(' · ');
+  }
+  // What the grey numbers show, and what a tick saves if you typed nothing.
+  function ghost(exd, r, past, target, swapped) {
+    var tgt = !swapped && exd.targets ? (exd.targets[r] || exd.targets[exd.targets.length - 1]) : '';
+    var prev = null, prevW = null;
+    past.some(function (s) {
+      var row = s.rows[r] || s.rows[s.rows.length - 1];
+      if (!prev && row.r) prev = row;
+      if (!prevW && row.w) prevW = { w: row.w, date: s.date };
+      return prev && prevW;
+    });
+    var w = prevW && (!tgt || prevW.date >= TARGETS_FROM) ? prevW.w : (tgt || (prevW && prevW.w) || '');
+    var reps = exd.reps && !swapped ? (exd.reps[r] || exd.reps[exd.reps.length - 1]) : ((prev && prev.r) || (target.reps || ''));
+    return { w: String(w), r: String(reps) };
+  }
+
+  function topWeight(rows) { return rows.reduce(function (m, r) { return Math.max(m, num(r.w) || 0); }, 0); }
+  function isSessionMet(rows, target) {
+    var logged = rows.filter(function (r) { return num(r.r) !== null; });
+    if (logged.length < target.sets) return false;
+    return target.reps == null || logged.slice(0, target.sets).every(function (r, i) {
+      return num(r.r) >= (target.perSet ? target.perSet[Math.min(i, target.perSet.length - 1)] : target.reps);
+    });
+  }
+  function mondayOf(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return isoOf(x); }
+  function loggedOn(dayId, date) {
+    var s = state.sessions[dayId] && state.sessions[dayId][date];
+    return !!s && Object.keys(s.ex || {}).some(function (k) { return hasLog(s.ex[k]); });
+  }
+  function lastLogged(dayId) {
+    return Object.keys(state.sessions[dayId] || {}).filter(function (d) { return loggedOn(dayId, d); }).sort().pop() || null;
+  }
+
+  // ---------------------------------------------------------------------
+  // Coach: turns your log and check-outs into a weight for each lift
+  // ---------------------------------------------------------------------
+  var DELOAD_KEY = 'gymTracker.deloads';
+  var deload = { weeks: ['2026-11-02'], snooze: '' };
+  try { var dl = JSON.parse(localStorage.getItem(DELOAD_KEY) || 'null'); if (dl && Array.isArray(dl.weeks)) deload = dl; } catch (e) {}
+  function saveDeload() { try { localStorage.setItem(DELOAD_KEY, JSON.stringify(deload)); } catch (e) {} }
+  function dateOf(iso) { return new Date(iso + 'T00:00:00'); }
+  function addDays(iso, n) { var d = dateOf(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+  function daysBetween(a, b) { return Math.round((dateOf(b) - dateOf(a)) / 864e5); }
+  function isDeload(date) { return deload.weeks.indexOf(mondayOf(dateOf(date))) >= 0; }
+  function targetOn(exd, date) {
+    var t = parseTarget(exd);
+    return isDeload(date) ? { sets: Math.ceil(t.sets / 2), reps: t.reps } : t;
+  }
+
+  var JOINT = { mon: 'shoulder', thu: 'shoulder', sat: 'shoulder', tue: 'knee', fri: 'knee', wed: 'elbow' };
+  function stresses(day, exd) {
+    if (JOINT[day.id] === 'shoulder') return !!exd.reload;
+    if (JOINT[day.id] === 'knee') return /squat|leg press|leg extension/i.test(exd.name);
+    return /curl|press|extension|pushdown/i.test(exd.name);
+  }
+  // Latest check-out before a date that gave this answer for this joint, on any day that uses it.
+  function lastJoint(joint, answer, before) {
+    var best = null;
+    PROGRAM.forEach(function (d) {
+      if (JOINT[d.id] !== joint) return;
+      Object.keys(state.sessions[d.id] || {}).forEach(function (dt) {
+        var rv = state.sessions[d.id][dt].review;
+        if (rv && rv.joint === answer && dt < before && daysBetween(dt, before) <= 28 && (!best || dt > best)) best = dt;
       });
     });
     return best;
   }
-  function formatLastSession(last) {
-    var shown = last.rows.slice(0, 6).map(function (r) { return (r.w ? r.w : '—') + (r.r ? '×' + r.r : ''); });
-    if (last.rows.length > 6) shown.push('+' + (last.rows.length - 6) + ' more');
-    var label = new Date(last.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    return 'Last time (' + label + '): ' + shown.join(' · ');
+  function stepOf(rule) { var m = String(rule).match(/(?:\+|Add )(\d+(?:\.\d+)?)(?:-\d+(?:\.\d+)?)?\s*kg/i); return m ? parseFloat(m[1]) : (/add weight/i.test(rule) ? 2.5 : null); }
+  function lowReps(exd, target) { var m = exd.setsReps.match(/x\s*(\d+)-(\d+)/); return m ? Number(m[1]) : target.reps; }
+  // Average estimated strength per set, so a day with fewer sets still compares.
+  function score(rows) {
+    var t = 0, n = 0;
+    rows.forEach(function (r) { var reps = num(r.r); if (reps === null) return; var w = num(r.w); t += w ? w * (1 + reps / 30) : reps; n++; });
+    return n ? t / n : 0;
   }
 
-  // Previous weight/reps for a set, used as input placeholders. Checks this
-  // exercise's own history first, then any older keys in `historyKeys`
-  // (exercises that were cut and came back under a new id). Skips sessions
-  // where only reps were logged, and if this set number was never logged
-  // (e.g. a newly added 4th set) falls back to the last set of that session.
-  function getPrevRow(dayId, exId, rowIdx, beforeDate, historyKeys) {
-    var dayObj = state.sessions[dayId] || {};
-    var keys = [exId].concat(historyKeys || []);
-    var repsOnly = null;
-    for (var k = 0; k < keys.length; k++) {
-      var key = keys[k];
-      var dates = Object.keys(dayObj).filter(function (d) {
-        return d < beforeDate && dayObj[d].ex && dayObj[d].ex[key] && dayObj[d].ex[key].rows && dayObj[d].ex[key].rows.length;
-      }).sort().reverse();
-      for (var i = 0; i < dates.length; i++) {
-        var rows = dayObj[dates[i]].ex[key].rows;
-        var row = rows[rowIdx] || rows[rows.length - 1];
-        if (row && row.w) return Object.assign({ _date: dates[i] }, row);
-        if (row && row.r && !repsOnly) repsOnly = Object.assign({ _date: dates[i] }, row);
+  function suggest(day, exd, date, alt) {
+    var exId = exIdOf(day, exd), target = parseTarget(exd), sets = targetOn(exd, date).sets;
+    if (exd.reps && !alt) target.perSet = exd.reps;
+    if (target.reps == null || /never/i.test(exd.rule)) return null;
+    var past = pastSessions(day.id, exId, date, exd.history, alt).filter(function (s) { return !isDeload(s.date) && s.rows.some(function (r) { return num(r.r) !== null; }); });
+    if (!alt && exd.targets) past = past.filter(function (s) { return s.date >= TARGETS_FROM; });
+    var step = stepOf(exd.rule), round = 2.5;
+    function out(kind, text, rows, factor, add, reps) {
+      var w = [], rp = [];
+      for (var i = 0; i < parseTarget(exd).sets; i++) {
+        var b = rows && (rows[i] || rows[rows.length - 1]), n = b ? num(b.w) : null;
+        w.push(n === null ? '' : fmt(factor === 1 ? n + (add || 0) : Math.max(round, Math.floor(n * factor / round) * round)));
+        rp.push(reps ? String(target.perSet ? target.perSet[Math.min(i, target.perSet.length - 1)] : reps) : String((b && b.r) || target.reps));
       }
+      return { kind: kind, text: text, w: w, r: rp };
     }
-    return repsOnly;
+    if (!past.length) {
+      // First time on this lift: estimate from its sister lift when there is one.
+      if (exd.seedFrom && !alt) {
+        var sis = pastSessions(exd.seedFrom.slice(0, 3), exd.seedFrom, date).filter(function (s) { return daysBetween(s.date, date) <= 42; }).slice(0, 3);
+        var e1 = Math.max.apply(null, [0].concat(sis.map(function (s) { return Math.max.apply(null, s.rows.map(function (r) { return num(r.r) <= 12 ? (num(r.w) || 0) * (1 + (num(r.r) || 0) / 30) : 0; })); })));
+        var top = Math.floor(e1 / (1 + (target.reps + 2) / 30) / 2.5) * 2.5;
+        if (top > 20) return { kind: 'plan', text: 'Start at ' + fmt(top) + 'kg/hand, then ' + fmt(top - 2.5) + 'kg. Estimated from your Thursday incline, leaving 2 reps in the tank.', w: [fmt(top), fmt(top - 2.5)], r: [String(target.reps)] };
+      }
+      return null;
+    }
+    var last = past[0], noWeight = last.rows.every(function (r) { return num(r.w) === null; });
+    var review = (state.sessions[day.id][last.date] || {}).review || {};
+    var joint = JOINT[day.id], hurts = stresses(day, exd);
+    function maxW(o) { return fmt(Math.max.apply(null, o.w.map(function (x) { return num(x) || 0; }))) + 'kg'; }
+    function say(o, f) { o.text = f(maxW(o)); return o; }
+    var res;
+
+    if (isDeload(date)) return out('hold', 'Deload week: same weight, only ' + sets + (sets === 1 ? ' set.' : ' sets.') + ' Stop well short of failure.', last.rows, 1);
+    if (review.change === exId && !alt && (ALTERNATIVES[exId] || []).length) {
+      res = out('swap', 'You asked to change this one.', last.rows, 1); res.swap = ALTERNATIVES[exId][0].name; return res;
+    }
+    if (hurts) {
+      var bad = lastJoint(joint, 'linger', date), since = bad ? past.filter(function (s) { return s.date > bad; }).length : 9;
+      if (since === 0) return noWeight ? out('down', 'Your ' + joint + ' pain lingered. Do fewer reps, and skip it if it pinches.', last.rows, 1) : say(out('down', '', last.rows, 0.9, 0, lowReps(exd, target)), function (w) { return 'Drop to ' + w + '. Your ' + joint + ' pain lingered last time. Skip it if it pinches, and tell your physio if it carries on.'; });
+      if (since === 1) return out('hold', 'Hold this weight one more session, pain-free, before going up.', last.rows, 1);
+      var fade = lastJoint(joint, 'fade', date);
+      if (fade && !past.some(function (s) { return s.date > fade; })) return out('hold', 'Hold the weight. You felt a ' + joint + ' twinge last time.', last.rows, 1);
+    }
+    if (daysBetween(last.date, date) > 21 && !noWeight) return say(out('down', '', last.rows, 0.9, 0, lowReps(exd, target)), function (w) { return 'Ease back in at ' + w + '. It has been ' + Math.round(daysBetween(last.date, date) / 7) + ' weeks.'; });
+
+    // A clean lighter week goes straight back to the weight it came from.
+    var heavier = past.slice(1, 3).filter(function (s) { return daysBetween(s.date, last.date) <= 21 && topWeight(s.rows) > topWeight(last.rows); })[0];
+    if (heavier && isSessionMet(last.rows, target) && !(hurts && lastJoint(joint, 'linger', date))) return say(out('up', '', heavier.rows, 1), function (w) { return 'Back to ' + w + ' after a clean lighter week. Rest 30 seconds longer and beat your old reps.'; });
+
+    if (isSessionMet(last.rows, target)) {
+      var need = exd.reload || /2 (clean )?sessions|twice/i.test(exd.rule) ? 2 : 1, streak = 0;
+      while (past[streak] && isSessionMet(past[streak].rows, target) && topWeight(past[streak].rows) === topWeight(last.rows)) streak++;
+      if (review.effort === 'hard' && streak <= need) return out('hold', 'You hit every rep, but the session felt too hard. Same weight once more.', last.rows, 1);
+      if (streak < need) return out('hold', 'You hit every rep. Repeat it once more pain-free, then go up.', last.rows, 1);
+      if (noWeight || !step) return out('up', 'You hit every rep, so make it harder. ' + exd.rule, last.rows, 1);
+      return say(out('up', '', last.rows, 1, step, lowReps(exd, target)), function (w) { return 'Go up to ' + w + '. You hit every rep' + (need > 1 ? ' two sessions running.' : ' last time.'); });
+    }
+
+    // Sessions since your best. Two or more without beating it is a stall.
+    var recent = past.slice(0, 8), n = 0, best = 0;
+    recent.slice().reverse().forEach(function (s, i) { var v = score(s.rows); if (v > best * 1.01 || !i) { best = v; n = 0; } else n++; });
+    var climbing = past[1] && topWeight(last.rows) === topWeight(past[1].rows) && score(last.rows) > score(past[1].rows) * 1.005;
+    var recentPain = hurts && lastJoint(joint, 'linger', date);
+    if (n >= 2 && !climbing && !recentPain) {
+      var base = recent.slice(0, n + 1).reduce(function (a, s) { return topWeight(s.rows) > topWeight(a.rows) ? s : a; });
+      if (n === 2 && !noWeight) return say(out('reset', '', base.rows, 0.9, 0, target.reps), function (w) { return 'Stuck for 2 sessions, so reset: ' + w + ' with a slow 3-second lowering, every rep clean.'; });
+      if (n === 3 && !noWeight) return say(out('hold', '', base.rows, 1), function (w) { return 'Back to ' + w + ' after the lighter week. Rest 30 seconds longer and beat your old reps.'; });
+      if (!alt && (ALTERNATIVES[exId] || []).length) {
+        res = out('swap', 'No progress in ' + n + ' sessions. Change the exercise for 3-4 weeks, then come back to it.', base.rows, 1); res.swap = ALTERNATIVES[exId][0].name; return res;
+      }
+      return out('hold', 'No progress in ' + n + ' sessions. Lower for 3 seconds and pause 1 second at the stretch.', base.rows, 1);
+    }
+    var weakest = last.rows.reduce(function (m, r) { var v = num(r.r); return v !== null && v < m ? v : m; }, 999);
+    return out('hold', 'Same weight. Beat last time by one rep, starting with the set where you got ' + weakest + '.', last.rows, 1);
   }
 
-  function isSessionMet(rows, target) {
-    if (!rows) return false;
-    var logged = rows.filter(function (r) { return r.r !== '' && r.r !== undefined && r.r !== null; });
-    if (logged.length < target.sets) return false;
-    if (target.reps == null) return true;
-    return logged.slice(0, target.sets).every(function (r) { return Number(r.r) >= target.reps; });
+  var KIND = { up: 'Go up', hold: 'Hold', down: 'Lighter', reset: 'Reset', swap: 'Change it', plan: 'Start' };
+  function coachLine(s, onSwap) {
+    return h('div', { class: 'coach k-' + s.kind }, [
+      h('strong', {}, KIND[s.kind]), h('span', {}, s.text),
+      s.swap && onSwap ? h('button', { class: 'btn btn-secondary', onClick: onSwap }, 'Use ' + s.swap) : null,
+    ]);
   }
 
-  // "Ready to progress" reflects the date currently being viewed — only
-  // sessions up through that date count, so browsing history doesn't show
-  // today's progression status on an old session.
-  function readyToProgress(dayId, exId, target, asOfDate) {
-    var dayObj = state.sessions[dayId] || {};
-    var dates = Object.keys(dayObj).filter(function (d) {
-      return d <= asOfDate && dayObj[d].ex && dayObj[d].ex[exId] && dayObj[d].ex[exId].rows && dayObj[d].ex[exId].rows.length;
-    }).sort();
-    if (dates.length < 2) return false;
-    var lastTwo = dates.slice(-2);
-    return lastTwo.every(function (d) { return isSessionMet(dayObj[d].ex[exId].rows, target); });
+  // Three questions at the end of a session.
+  function renderCheckout() {
+    var day = dayById(state.activeDayId), date = state.activeDate, joint = JOINT[day.id];
+    if (!state.sessions[day.id]) state.sessions[day.id] = {};
+    var s = state.sessions[day.id][date] || (state.sessions[day.id][date] = { ex: {} });
+    var rv = s.review || {};
+    function set(k, v) { s.review = Object.assign({}, s.review, {}); s.review[k] = v; saveSessions(); paintNext(); }
+    function choice(title, key, opts) {
+      var box = h('div', { class: 'choices', role: 'radiogroup', 'aria-label': title });
+      opts.forEach(function (o) {
+        box.appendChild(h('button', { class: 'choice', role: 'radio', 'aria-checked': String(rv[key] === o[0]), onClick: function (e) {
+          set(key, o[0]);
+          Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-checked', String(c === e.currentTarget)); });
+        } }, o[1]));
+      });
+      return h('section', { class: 'q' }, [h('h3', {}, title), box]);
+    }
+    var next = h('div', {});
+    function paintNext() {
+      var nd = addDays(date, 7), items = exercisesOn(day, nd).map(function (exd) { return { exd: exd, s: suggest(day, exd, nd, '') }; }).filter(function (x) { return x.s; });
+      var order = { swap: 0, reset: 1, down: 2, up: 3, plan: 4, hold: 5 };
+      items.sort(function (a, b) { return order[a.s.kind] - order[b.s.kind]; });
+      next.replaceChildren(h('h3', { class: 'section-header' }, 'Next ' + dateOf(nd).toLocaleDateString(undefined, { weekday: 'long' })));
+      if (!items.length) next.appendChild(h('p', { class: 'card-body' }, 'Log weights and reps and your next targets appear here.'));
+      items.forEach(function (x) { next.appendChild(h('div', { class: 'next-line' }, [h('span', { class: 'next-name' }, x.exd.name), coachLine(x.s)])); });
+    }
+    paintNext();
+    var swappable = exercisesOn(day, date).filter(function (e) { return (ALTERNATIVES[exIdOf(day, e)] || []).length; });
+    var sel = h('select', { class: 'input', id: 'q-change', onChange: function (e) { set('change', e.target.value); } },
+      [h('option', { value: '' }, 'Keep everything')].concat(swappable.map(function (e) { return h('option', { value: exIdOf(day, e) }, e.name); })));
+    sel.value = rv.change || '';
+    var p = dayProgress(day, date);
+    return h('div', {}, [
+      h('header', { class: 'day-top' }, h('div', { class: 'day-header' }, [
+        h('button', { class: 'btn btn-icon', 'aria-label': 'Back to the workout', html: icon('back', 20), onClick: function () { go('day'); } }),
+        h('h2', {}, 'Check-out'), h('span', { class: 'day-count' }, p.done + ' of ' + p.total + ' sets')])),
+      choice('How was your ' + joint + '?', 'joint', [['ok', 'No pain'], ['fade', 'Twinge, it faded'], ['linger', 'Pain that stayed']]),
+      choice('How hard was the session?', 'effort', [['easy', 'Easy'], ['right', 'About right'], ['hard', 'Too hard']]),
+      h('section', { class: 'q' }, [h('h3', {}, h('label', { for: 'q-change' }, 'Change a lift next time?')), sel]),
+      h('section', { class: 'q' }, [h('h3', {}, h('label', { for: 'q-note' }, 'Note to yourself for next time')),
+        h('textarea', { class: 'input note-field', id: 'q-note', rows: 2, placeholder: 'e.g. use the bench by the window', value: rv.note || '', onInput: function (e) { s.review = Object.assign({}, s.review); s.review.note = e.target.value; saveSessions(); } })]),
+      next,
+      h('button', { class: 'btn btn-primary btn-block', style: { marginTop: '18px' }, onClick: function () { go('home'); } }, 'Done'),
+    ]);
   }
-
-  function getDateList(dayId) {
-    var dayObj = state.sessions[dayId] || {};
-    var set = {};
-    Object.keys(dayObj).forEach(function (d) { set[d] = true; });
-    set[todayISO()] = true;
-    return Object.keys(set).sort();
-  }
-
-  function formatDateLabel(iso) {
-    var today = todayISO();
-    var d = new Date(iso + 'T00:00:00');
-    var label = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    return iso === today ? 'Today · ' + label : label;
-  }
-
-  function openDay(id) { state.view = 'day'; state.activeDayId = id; state.activeDate = todayISO(); render(); }
-  function goHome() { state.view = 'home'; render(); }
-  function toggleProtocol() { state.showProtocol = !state.showProtocol; render(); }
-  function toggleChangelog() { state.showChangelog = !state.showChangelog; render(); }
-  function moveDate(dayId, delta) {
-    var list = getDateList(dayId);
-    var idx = list.indexOf(state.activeDate);
-    var next = Math.min(Math.max(idx + delta, 0), list.length - 1);
-    state.activeDate = list[next];
-    render();
-  }
-  function startRest(exId, seconds) {
-    state.restTimers[exId] = Date.now() + seconds * 1000;
-    render();
-  }
-  function toggleAlt(exId) {
-    state.altOpen[exId] = !state.altOpen[exId];
-    render();
+  function deloadCard() {
+    var today = todayISO(), monday = mondayOf(new Date());
+    if (isDeload(today)) return h('section', { class: 'card' }, [h('h3', { class: 'card-title' }, 'Deload week'), h('p', { class: 'card-body' }, 'Half the sets, same weights. The coach goes back to normal on Monday.'),
+      h('button', { class: 'btn btn-secondary', onClick: function () { deload.weeks = deload.weeks.filter(function (w) { return w !== monday; }); deload.snooze = addDays(monday, 7); saveDeload(); go('home', true); } }, 'Cancel deload')]);
+    var last = deload.weeks.filter(function (w) { return w < today; }).sort().pop(), weeks = last ? Math.floor(daysBetween(last, monday) / 7) : 0;
+    if (weeks < 6 || (deload.snooze && today < deload.snooze)) return null;
+    return h('section', { class: 'card' }, [h('h3', { class: 'card-title' }, 'A deload is due'), h('p', { class: 'card-body' }, weeks + ' weeks since your last one. Take it this week if your joints or sleep are complaining: half the sets, same weights.'),
+      h('div', { class: 'btn-row' }, [
+        h('button', { class: 'btn btn-secondary', onClick: function () { deload.weeks.push(monday); saveDeload(); go('home', true); } }, 'Deload this week'),
+        h('button', { class: 'btn btn-ghost', onClick: function () { deload.snooze = addDays(monday, 7); saveDeload(); go('home', true); } }, 'Ask me next week')])]);
   }
 
   // ---------------------------------------------------------------------
-  // Rendering
+  // Navigation
   // ---------------------------------------------------------------------
   var root = document.getElementById('root');
+  var warnBar = document.getElementById('warn');
+  var restBar = document.getElementById('rest');
+
+  function go(view, keepScroll) { state.view = view; render(); if (!keepScroll) window.scrollTo(0, 0); saveUI(); }
+  function openDay(id, date) { state.activeDayId = id; state.activeDate = date || todayISO(); go('day'); }
+
+  function tabs() {
+    return h('nav', { class: 'tabs', 'aria-label': 'Sections' }, [['home', 'Workouts'], ['progress', 'Progress'], ['more', 'Plan and backup']].map(function (t) {
+      return h('button', { class: 'tab', 'aria-current': state.view === t[0] ? 'page' : null, onClick: function () { go(t[0]); } }, t[1]);
+    }));
+  }
 
   function renderHome() {
-    var wrap = h('div', {});
-    wrap.appendChild(h('div', { class: 'eyebrow' }, 'Rebuild Phase · ' + PROGRAM_VERSION));
-    wrap.appendChild(h('h1', { class: 'title' }, 'Training Log'));
+    var wrap = h('div', {}, [h('h1', { class: 'title' }, 'Fit by J'), tabs()]);
+    var now = new Date(), today = todayISO(), monday = mondayOf(now), dow = now.getDay();
+    var doneThisWeek = {};
+    PROGRAM.forEach(function (d) { var l = lastLogged(d.id); doneThisWeek[d.id] = !!l && l >= monday; });
+    var core = PROGRAM.filter(function (d) { return d.id !== 'sat'; });
+    var count = core.filter(function (d) { return doneThisWeek[d.id]; }).length;
 
-    var protoCard = h('div', { class: 'card protocol-card', onClick: toggleProtocol });
-    var protoHead = h('div', { class: 'protocol-head' }, [
-      h('div', { class: 'card-title' }, 'Shoulder Reload Protocol'),
-      h('span', { class: 'protocol-toggle' }, state.showProtocol ? 'Hide' : 'Show rules'),
-    ]);
-    protoCard.appendChild(protoHead);
-    protoCard.appendChild(h('div', { class: 'card-body' }, 'Applies to every pressing movement tagged Reload. Your physio has cleared overhead pressing, so these rules — not a calendar gate — decide when the weight goes up.'));
-    if (state.showProtocol) {
-      var rules = h('div', { class: 'protocol-rules' }, [
-        h('div', {}, 'Pressing: progress only when the full rep target is hit at RIR 1-2 with no pain, for two sessions in a row at that weight.'),
-        h('div', {}, 'A twinge that fades within the set: note it and hold the weight next session. Pain that lingers after the session, or any pinching: drop 10% and hold two sessions before retrying.'),
-        h('div', {}, 'Load increases are capped at 10% per week regardless of how good a session feels.'),
-        h('div', {}, 'Isolation work (flyes, laterals, curls, pushdowns, machines): last set to 0-1 RIR. Pressing stays at RIR 1-2.'),
-        h('div', {}, 'Training to failure: only the LAST set, and only once the earlier sets were clean. Machines, cables and isolation can go to failure from day one; barbell and dumbbell presses with the safeties set (or a spotter), stopping the instant the shoulder pinches — pain beats failure.'),
-        h('div', {}, 'Deload week of 2 Nov: half the sets, same weights. Then every 6-8 weeks, or sooner if joints or sleep start complaining.'),
-      ]);
-      var tagLine = h('div', { style: { opacity: 0.7 } });
-      tagLine.appendChild(document.createTextNode('Marked with a '));
-      tagLine.appendChild(h('span', { class: 'tag tag-accent', style: { verticalAlign: 'middle' } }, 'Reload'));
-      tagLine.appendChild(document.createTextNode(' tag below wherever it applies.'));
-      rules.appendChild(tagLine);
-      protoCard.appendChild(rules);
-    }
-    wrap.appendChild(protoCard);
-
-    var changeCard = h('div', { class: 'card protocol-card', style: { marginBottom: 'var(--space-4)' }, onClick: toggleChangelog });
-    changeCard.appendChild(h('div', { class: 'protocol-head' }, [
-      h('div', { class: 'card-title' }, 'What changed in ' + PROGRAM_VERSION),
-      h('span', { class: 'protocol-toggle' }, state.showChangelog ? 'Hide' : 'Show changes'),
-    ]));
-    changeCard.appendChild(h('div', { class: 'card-body' }, 'Issued ' + PROGRAM_ISSUED + ' — back width (lats), rounder 3D shoulders, traps and lower abs. Thursdays move to Champs, Festival Plaza.'));
-    if (state.showChangelog) {
-      changeCard.appendChild(h('div', { class: 'protocol-rules' }, [
-        h('div', {}, 'Back: One-Arm DB Row replaces the T-Bar row (Mon). Seated Cable Row and Straight-Arm Cable Pulldown added (Thu). About 15 lat sets a week.'),
-        h('div', {}, 'Shoulders: side delts now Mon (DB laterals), Wed (DB laterals) and Thu (Lateral Raise Machine — drop set on the last set only). Reverse Pec Deck replaces the DB rear delt fly. Machine Shoulder Press is out (incline pressing covers the front delts). Shrugs added for traps.'),
-        h('div', {}, 'Chest: Cable Fly is now low-to-high for upper chest. Seated Chest Press becomes a ramp (12/10/8). Flat DB press back to 3 sets.'),
-        h('div', {}, 'Arms: Standing DB Curl replaces Barbell Curl for 4 weeks (back 4 Jan). Triceps unchanged on Wednesday. Thursday preacher curl and triceps machine removed.'),
-        h('div', {}, 'Legs: light Leg Extension warm-up on Tuesday; Leg Press becomes a ramp; on Friday Leg Extension is back to back with the Lying Leg Curl.'),
-        h('div', {}, 'Abs: Reverse Crunch replaces the Woodchopper on Friday; Hanging Leg Raise cue changed to curl the pelvis up.'),
-        h('div', {}, 'Ramps (add weight each set) only on machines. Barbell lifts keep top set + back-offs.'),
-        h('div', {}, 'Unchanged: Saturday (optional), reload rules, and all your logged history — new targets come from your latest logs.'),
+    var todays = PROGRAM.filter(function (d) { return d.dow === dow; })[0];
+    if (todays) {
+      var started = loggedOn(todays.id, today);
+      wrap.appendChild(h('section', { class: 'today' }, [
+        h('p', { class: 'today-k' }, 'Today, ' + now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })),
+        h('h2', {}, todays.title),
+        h('p', { class: 'today-f' }, todays.focus),
+        h('button', { class: 'btn btn-primary btn-block', onClick: function () { openDay(todays.id); } }, started ? 'Continue workout' : 'Start workout'),
+      ]));
+    } else {
+      wrap.appendChild(h('section', { class: 'today' }, [
+        h('p', { class: 'today-k' }, 'Today, Sunday'), h('h2', {}, 'Rest day'),
+        h('p', { class: 'today-f' }, 'Monday is your heaviest upper session. A 60-75 min walk or a low-intensity class is fine. No HIIT, nothing overhead.'),
       ]));
     }
-    wrap.appendChild(changeCard);
 
-    var todayDow = new Date().getDay();
+    var dc = deloadCard();
+    if (dc) wrap.appendChild(dc);
+    wrap.appendChild(h('div', { class: 'week-head' }, [h('h3', {}, 'This week'), h('span', {}, count + ' of ' + core.length + ' sessions')]));
     var list = h('div', { class: 'day-list' });
     PROGRAM.forEach(function (d) {
-      var card = h('div', { class: 'card day-card', onClick: function () { openDay(d.id); } });
-      var head = h('div', { class: 'day-card-head' }, [ h('span', { class: 'tag tag-outline' }, d.label) ]);
-      if (d.dow === todayDow) head.appendChild(h('span', { class: 'tag tag-accent' }, 'Today'));
-      card.appendChild(head);
-      card.appendChild(h('div', { class: 'card-title' }, d.title));
-      card.appendChild(h('div', { class: 'card-body' }, d.focus));
-      card.appendChild(h('div', { class: 'card-meta' }, d.exercises.length + (d.exercises.length === 1 ? ' exercise' : ' exercises')));
-      list.appendChild(card);
+      var last = lastLogged(d.id), n = exercisesOn(d, today).filter(function (e) { return e.tier !== 2; }).length;
+      list.appendChild(h('button', { class: 'day-row' + (doneThisWeek[d.id] ? ' is-done' : ''), onClick: function () { openDay(d.id); } }, [
+        h('span', { class: 'day-dot', html: doneThisWeek[d.id] ? icon('check', 16) : '' }, doneThisWeek[d.id] ? null : d.label),
+        h('span', { class: 'day-main' }, [
+          h('span', { class: 'day-name' }, d.title + (d.id === 'sat' ? ' (optional)' : '')),
+          h('span', { class: 'day-sub' }, n + ' exercises' + (last ? ' · last ' + shortDate(last) : '')),
+        ]),
+        h('span', { class: 'day-go', html: icon('next', 16) }),
+      ]));
     });
     wrap.appendChild(list);
-
-    var off = h('div', { class: 'card', style: { marginTop: 'var(--space-3)', opacity: 0.75 } });
-    off.appendChild(h('div', { class: 'day-card-head' }, [ h('span', { class: 'tag tag-outline' }, 'Sun') ]));
-    off.appendChild(h('div', { class: 'card-title', style: { fontSize: '14px' } }, 'Off'));
-    off.appendChild(h('div', { class: 'card-body' }, 'Genuine rest day — Monday is your heaviest upper session. Optional low-intensity class only (mobility, pilates, reformer, easy spin — never HIIT or overhead), plus a 60-75 min outdoor walk.'));
-    wrap.appendChild(off);
-
-    wrap.appendChild(h('p', { class: 'footnote' }, "Training Program " + PROGRAM_VERSION + " — issued " + PROGRAM_ISSUED + ". Reload rules still govern every pressing jump. Not medical advice — the reload protocol, overhead ladder, and return to basketball all defer to your physiotherapist."));
-
-    var exportRow = h('div', { class: 'export-row' });
-    var exportStatus = h('div', { class: 'export-status' });
-    var exportBtn = h('button', {
-      class: 'btn btn-ghost',
-      html: icon('download', 13) + ' Export logged data',
-      onClick: function () { exportData(exportStatus); },
-    });
-    exportRow.appendChild(exportBtn);
-    wrap.appendChild(exportRow);
-    wrap.appendChild(exportStatus);
-
     return wrap;
   }
 
-  function exportData(statusEl) {
-    var payload = JSON.stringify({ exportedAt: new Date().toISOString(), sessions: state.sessions }, null, 2);
-    if (window.claude && window.claude.downloads) {
-      statusEl.textContent = 'Preparing export…';
-      window.claude.downloads.save({ filename: 'gym-tracker-log.json', data: payload }).then(function () {
-        statusEl.textContent = 'Saved.';
-      }).catch(function (err) {
-        if (err && err.code === 'declined') statusEl.textContent = 'Export declined.';
-        else statusEl.textContent = 'Could not export right now.';
-      });
-      return;
-    }
-    // Plain browser download — used on normal hosting where the Artifact
-    // capability above isn't present.
-    try {
-      var blob = new Blob([payload], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'gym-tracker-log.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      statusEl.textContent = 'Saved.';
-    } catch (e) {
-      statusEl.textContent = 'Could not export right now.';
-    }
+  // ---------------------------------------------------------------------
+  // Workout screen
+  // ---------------------------------------------------------------------
+  function dayProgress(day, date) {
+    var done = 0, total = 0;
+    exercisesOn(day, date).forEach(function (exd) {
+      if (exd.tier === 2) return;
+      var t = targetOn(exd, date).sets, e = getEx(day.id, date, exIdOf(day, exd));
+      total += t;
+      done += Math.min(t, e ? (e.rows || []).filter(function (r) { return r && r.done; }).length : 0);
+    });
+    return { done: done, total: total };
+  }
+  function paintProgress() {
+    var bar = root.querySelector('[data-bar]');
+    if (!bar) return;
+    var p = dayProgress(dayById(state.activeDayId), state.activeDate);
+    bar.style.width = (p.total ? p.done / p.total * 100 : 0) + '%';
+    root.querySelector('[data-count]').textContent = p.done + ' of ' + p.total + ' sets';
   }
 
   function renderDay() {
-    var day = PROGRAM.filter(function (d) { return d.id === state.activeDayId; })[0];
-    var date = state.activeDate;
-    var dateList = getDateList(day.id);
-    var idx = dateList.indexOf(date);
-
+    var day = dayById(state.activeDayId), date = state.activeDate, today = todayISO();
+    var dates = Object.keys(state.sessions[day.id] || {}).filter(function (d) { return loggedOn(day.id, d); });
+    [today, date].forEach(function (d) { if (dates.indexOf(d) < 0) dates.push(d); });
+    dates.sort();
+    var idx = dates.indexOf(date);
     var wrap = h('div', {});
 
-    var header = h('div', { class: 'day-header' });
-    header.appendChild(h('button', { class: 'btn btn-icon', 'aria-label': 'Back', html: icon('back', 18), onClick: goHome }));
-    var headText = h('div', {});
-    headText.appendChild(h('div', { class: 'eyebrow' }, day.label));
-    headText.appendChild(h('h2', {}, day.title));
-    header.appendChild(headText);
-    wrap.appendChild(header);
+    var pick = h('input', { type: 'date', id: 'session-date', class: 'date-pick', 'aria-label': 'Choose the session date', max: today, value: date,
+      onChange: function (e) { if (e.target.value && e.target.value <= today) openDay(day.id, e.target.value); } });
+    wrap.appendChild(h('header', { class: 'day-top' }, [
+      h('div', { class: 'day-header' }, [
+        h('button', { class: 'btn btn-icon', 'aria-label': 'Back to workouts', html: icon('back', 20), onClick: function () { go('home'); } }),
+        h('h2', {}, day.title),
+        h('span', { class: 'day-count', 'data-count': '' }),
+      ]),
+      h('div', { class: 'bar' }, h('div', { 'data-bar': '' })),
+    ]));
+    wrap.appendChild(h('div', { class: 'date-nav' }, [
+      h('button', { class: 'btn btn-icon', 'aria-label': 'Previous session', disabled: idx <= 0, html: icon('prev', 18), onClick: function () { openDay(day.id, dates[idx - 1]); } }),
+      h('label', { class: 'date-nav-label' }, [
+        (date === today ? 'Today, ' : '') + new Date(date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }), pick]),
+      h('button', { class: 'btn btn-icon', 'aria-label': 'Next session', disabled: idx >= dates.length - 1, html: icon('next', 18), onClick: function () { openDay(day.id, dates[idx + 1]); } }),
+    ]));
 
-    wrap.appendChild(h('p', { class: 'day-focus' }, day.focus));
+    wrap.appendChild(h('details', { class: 'brief' }, [
+      h('summary', {}, 'Session notes'),
+      h('p', {}, day.focus), day.dayNote ? h('p', {}, day.dayNote) : null, day.added ? h('p', {}, 'Cardio: ' + day.added) : null,
+    ]));
 
-    if (day.added) {
-      wrap.appendChild(h('div', { class: 'day-added' }, [
-        h('span', { html: icon('plus', 11) }),
-        h('span', {}, day.added),
-      ]));
-    }
+    var before = Object.keys(state.sessions[day.id] || {}).filter(function (d) { return d < date && loggedOn(day.id, d); }).sort().pop();
+    var memo = before && (state.sessions[day.id][before].review || {}).note;
+    if (memo) wrap.appendChild(h('p', { class: 'memo' }, 'Your note from ' + shortDate(before) + ': ' + memo));
 
-    if (day.dayNote) {
-      wrap.appendChild(h('div', { class: 'card day-note-card' }, h('div', { class: 'card-body' }, day.dayNote)));
-    }
-
-    var nav = h('div', { class: 'date-nav' });
-    nav.appendChild(h('button', {
-      class: 'btn btn-icon', 'aria-label': 'Previous session', disabled: idx <= 0,
-      html: icon('prev', 16), onClick: function () { moveDate(day.id, -1); },
-    }));
-    nav.appendChild(h('div', { class: 'date-nav-label' }, formatDateLabel(date)));
-    nav.appendChild(h('button', {
-      class: 'btn btn-icon', 'aria-label': 'Next session', disabled: idx >= dateList.length - 1,
-      html: icon('next', 16), onClick: function () { moveDate(day.id, 1); },
-    }));
-    wrap.appendChild(nav);
-
-    var session = state.sessions[day.id] && state.sessions[day.id][date];
-    var lastSection = null;
-    day.exercises.forEach(function (exd, i) {
-      var exId = day.id + '-' + slugify(exd.name);
-      var target = parseTarget(exd);
-      var existing = session && session.ex && session.ex[exId];
-      var rowsCount = Math.max(target.sets, existing ? existing.rows.length : target.sets);
-
+    var lastSection = null, shownKeys = {};
+    exercisesOn(day, date).forEach(function (exd, i) {
       if (exd.section && exd.section !== lastSection) {
-        wrap.appendChild(h('div', { class: 'section-header' }, exd.section));
-        if (day.tier2Note && exd.tier === 2) {
-          wrap.appendChild(h('p', { class: 'tier2-note' }, day.tier2Note));
-        }
+        wrap.appendChild(h('h3', { class: 'section-header' }, exd.tier === 2 ? 'Optional, if time allows' : 'Arm pump'));
+        if (day.tier2Note && exd.tier === 2) wrap.appendChild(h('p', { class: 'tier2-note' }, day.tier2Note));
+        lastSection = exd.section;
       }
-      lastSection = exd.section || lastSection;
-
-      var pending = exd.phaseStart && date < exd.phaseStart;
-      var card = h('div', { class: 'card ex-card' + (pending ? ' ex-pending' : '') });
-      var tags = h('div', { class: 'ex-tags' }, [ h('span', { class: 'tag tag-outline' }, String(i + 1)) ]);
-      if (exd.phaseStart) {
-        var ps = new Date(exd.phaseStart + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-        tags.appendChild(h('span', { class: 'tag tag-neutral' }, pending ? 'Starts ' + ps : 'New · from ' + ps));
-      }
-      if (exd.reload) tags.appendChild(h('span', { class: 'tag tag-accent' }, 'Reload'));
-      if (exd.tier === 2) tags.appendChild(h('span', { class: 'tag tag-neutral' }, 'Optional'));
-      card.appendChild(tags);
-      card.appendChild(h('div', { class: 'card-title' }, exd.name));
-      card.appendChild(h('div', { class: 'card-meta' }, exd.setsReps + ' · rest ' + exd.rest + ' · ' + exd.weight));
-      var lastSession = getLastSession(day.id, exId, date, exd.history);
-      if (lastSession) card.appendChild(h('div', { class: 'ex-last' }, formatLastSession(lastSession)));
-      var ruleEl = h('div', { class: 'ex-rule' });
-      ruleEl.appendChild(h('strong', {}, 'Progress: '));
-      ruleEl.appendChild(document.createTextNode(exd.rule));
-      card.appendChild(ruleEl);
-      card.appendChild(h('div', { class: 'ex-note' }, exd.note));
-
-      if (exd.superset) {
-        var pairLabel = /giant set/i.test(exd.superset) ? 'Giant Set' : 'Superset';
-        card.appendChild(h('div', { class: 'ex-superset' }, [
-          h('span', { class: 'tag tag-neutral' }, pairLabel),
-          h('span', { class: 'ex-superset-text' }, exd.superset),
-        ]));
-      }
-
-      if (readyToProgress(day.id, exId, target, date)) {
-        card.appendChild(h('div', { class: 'ready-banner' }, [
-          h('span', { html: icon('sparkle', 14) }),
-          h('span', {}, 'Two clean sessions at target — ready to progress.'),
-        ]));
-      }
-
-      var rowsWrap = h('div', { class: 'rows' });
-      for (var r = 0; r < rowsCount; r++) {
-        (function (r) {
-          var rw = (existing && existing.rows[r]) || { w: '', r: '', done: false };
-          var prev = getPrevRow(day.id, exId, r, date, exd.history);
-          var isExtra = r >= target.sets;
-          var rowEl = h('div', { class: 'row' });
-          rowEl.appendChild(h('div', { class: 'row-set-label' }, 'Set ' + (r + 1)));
-          rowEl.appendChild(h('input', {
-            class: 'input', type: 'text', inputmode: 'decimal',
-            placeholder: (function () {
-              var tgt = exd.targets ? (exd.targets[r] || exd.targets[exd.targets.length - 1]) : null;
-              if (prev && prev.w && (!tgt || prev._date >= TARGETS_FROM)) return prev.w;
-              return tgt || (prev && prev.w) || exd.weight;
-            })(),
-            value: rw.w,
-            onChange: function (e) { setRowValue(date, day.id, exId, r, 'w', e.target.value); },
-          }));
-          rowEl.appendChild(h('input', {
-            class: 'input', type: 'text', inputmode: 'numeric',
-            placeholder: (prev && prev.r) ? String(prev.r) : '',
-            value: rw.r,
-            onChange: function (e) { setRowValue(date, day.id, exId, r, 'r', e.target.value); },
-          }));
-          rowEl.appendChild(h('input', {
-            type: 'checkbox', checked: rw.done, 'aria-label': 'Set done',
-            onChange: function () { toggleDone(date, day.id, exId, r); },
-          }));
-          if (isExtra) {
-            rowEl.appendChild(h('button', {
-              class: 'btn btn-icon', style: { width: '26px', height: '26px' }, 'aria-label': 'Remove set',
-              html: icon('x', 12), onClick: function () { removeRow(date, day.id, exId, r); },
-            }));
-          } else {
-            rowEl.appendChild(h('span', {}));
-          }
-          rowsWrap.appendChild(rowEl);
-        })(r);
-      }
-      card.appendChild(rowsWrap);
-
-      var actions = h('div', { class: 'ex-actions' });
-      actions.appendChild(h('button', {
-        class: 'btn btn-ghost', html: icon('plus', 12) + ' Add set',
-        onClick: function () { addExtraSet(date, day.id, exId); },
-      }));
-
-      var restSecs = parseRestSeconds(exd.rest);
-      var endAt = state.restTimers[exId];
-      var remaining = endAt ? Math.max(0, Math.round((endAt - Date.now()) / 1000)) : 0;
-      var restBtnHolder = h('span', { 'data-rest-holder': exId });
-      restBtnHolder.appendChild(renderRestButton(exId, exd.rest, restSecs, remaining));
-      actions.appendChild(restBtnHolder);
-
-      var altList = ALTERNATIVES[exId];
-      if (altList && altList.length) {
-        var altOpen = !!state.altOpen[exId];
-        actions.appendChild(h('button', {
-          class: 'btn btn-ghost', html: icon('swap', 12) + (altOpen ? ' Hide alternatives' : ' Machine taken / hurts? Swap it'),
-          onClick: function () { toggleAlt(exId); },
-        }));
-      }
-      card.appendChild(actions);
-
-      if (altList && altList.length && state.altOpen[exId]) {
-        var altWrap = h('div', { class: 'alt-list' });
-        altList.forEach(function (alt) {
-          var altItem = h('div', { class: 'alt-item' });
-          altItem.appendChild(h('div', { class: 'alt-name' }, alt.name));
-          altItem.appendChild(h('div', { class: 'alt-reason' }, alt.reason));
-          altWrap.appendChild(altItem);
-        });
-        card.appendChild(altWrap);
-      }
-
-      var noteVal = (existing && existing.note) || '';
-      var textarea = h('textarea', {
-        class: 'note-field', placeholder: 'Notes for this exercise…', value: noteVal,
-        onChange: function (e) { updateNote(date, day.id, exId, e.target.value); },
-      });
-      card.appendChild(textarea);
-
-      wrap.appendChild(card);
+      shownKeys[exIdOf(day, exd)] = true;
+      wrap.appendChild(renderExercise(day, exd, i, date));
     });
 
+    // Lifts logged that day that have since left the program.
+    var s = state.sessions[day.id] && state.sessions[day.id][date];
+    var gone = Object.keys((s && s.ex) || {}).filter(function (k) { return !shownKeys[k] && hasLog(s.ex[k]); });
+    if (gone.length) {
+      wrap.appendChild(h('h3', { class: 'section-header' }, 'Also logged that day'));
+      gone.forEach(function (k) {
+        wrap.appendChild(h('div', { class: 'card ex-card' }, [h('div', { class: 'card-title' }, keyLabel(k)), h('div', { class: 'ex-last' }, formatRows((s.ex[k].rows || []).filter(function (r) { return r && (r.w || r.r); })))]));
+      });
+    }
+    wrap.appendChild(h('button', { class: 'btn btn-primary btn-block', onClick: function () { go('checkout'); } }, 'Finish and check out'));
     return wrap;
   }
 
-  function renderRestButton(exId, restLabel, restSecs, remaining) {
-    if (remaining > 0) {
-      var mm = Math.floor(remaining / 60), ss = String(remaining % 60).padStart(2, '0');
-      return h('button', {
-        class: 'btn btn-secondary', disabled: true, 'data-rest-btn': exId,
-        html: icon('clock', 12) + ' <span data-rest-text>' + mm + ':' + ss + '</span>',
+  function renderExercise(day, exd, i, date) {
+    var exId = exIdOf(day, exd), target = targetOn(exd, date), entry = getEx(day.id, date, exId);
+    var alt = (entry && entry.alt) || '', rows = (entry && entry.rows) || [];
+    var past = pastSessions(day.id, exId, date, exd.history, alt);
+    var count = Math.max(target.sets, rows.length);
+    var card = h('article', { class: 'card ex-card', 'data-ex': exId });
+    function redraw() { card.replaceWith(renderExercise(day, exd, i, date)); paintProgress(); }
+
+    var isNew = exd.from && (new Date(date) - new Date(exd.from)) / 864e5 < 14;
+    if (isNew || exd.reload || exd.superset) card.appendChild(h('div', { class: 'ex-tags' }, [
+      isNew ? h('span', { class: 'tag tag-neutral' }, 'New') : null,
+      exd.reload ? h('span', { class: 'tag tag-accent' }, 'Reload') : null,
+      exd.superset ? h('span', { class: 'ex-superset-text' }, exd.superset) : null,
+    ]));
+    card.appendChild(h('h3', { class: 'card-title' }, (i + 1) + '. ' + (alt || exd.name)));
+    if (alt) card.appendChild(h('div', { class: 'ex-swapped' }, ['Instead of ' + exd.name + '. ', h('button', { class: 'link', onClick: function () { delete ensureExercise(date, day.id, exId).alt; saveSessions(); redraw(); } }, 'Undo swap')]));
+    card.appendChild(h('div', { class: 'card-meta' }, exd.setsReps + ' · rest ' + exd.rest));
+    var coach = suggest(day, exd, date, alt);
+    if (!alt && !coach) card.appendChild(h('div', { class: 'ex-target' }, exd.weight));
+    if (past.length) card.appendChild(h('div', { class: 'ex-last' }, 'Last time, ' + shortDate(past[0].date) + ': ' + formatRows(past[0].rows)));
+
+    if (coach) card.appendChild(coachLine(coach, function () { ensureExercise(date, day.id, exId).alt = coach.swap; saveSessions(); redraw(); }));
+
+    var grid = h('div', { class: 'rows' }, h('div', { class: 'row row-head', 'aria-hidden': 'true' }, [h('span', {}, 'Set'), h('span', {}, 'kg'), h('span', {}, 'Reps'), h('span', {}, 'Done')]));
+    for (var r = 0; r < count; r++) (function (r) {
+      var rw = rows[r] || { w: '', r: '', done: false }, g = coach && coach.w.length ? { w: coach.w[Math.min(r, coach.w.length - 1)], r: coach.r[Math.min(r, coach.r.length - 1)] } : ghost(exd, r, past, target, !!alt);
+      function field(key, label, mode) {
+        return h('input', { class: 'input', type: 'text', inputmode: mode, autocomplete: 'off', id: exId + '-' + r + key, 'aria-label': label + ', set ' + (r + 1), placeholder: g[key] || (key === 'w' ? 'kg' : 'reps'), value: rw[key] || '',
+          onFocus: function (e) { e.target.select(); },
+          // Save on every keystroke and leave the screen alone, so the next tap always lands.
+          onInput: function (e) { ensureRow(ensureExercise(date, day.id, exId), r)[key] = e.target.value.trim(); saveSessions(); } });
+      }
+      var w = field('w', 'Weight in kg', 'decimal'), rp = field('r', 'Reps', 'numeric');
+      var row = h('div', { class: 'row' + (rw.done ? ' is-done' : '') });
+      var tick = h('button', { class: 'tick', role: 'checkbox', 'aria-checked': String(!!rw.done), 'aria-label': 'Set ' + (r + 1) + ' done', html: icon('check', 20),
+        onClick: function () {
+          var live = ensureRow(ensureExercise(date, day.id, exId), r);
+          live.done = !live.done;
+          if (live.done) {
+            if (!live.w && g.w) { live.w = g.w; w.value = g.w; }
+            if (!live.r && g.r) { live.r = g.r; rp.value = g.r; }
+            if (date === todayISO()) startRest(parseRestSeconds(exd.rest), alt || exd.name);
+          }
+          row.classList.toggle('is-done', live.done);
+          tick.setAttribute('aria-checked', String(live.done));
+          saveSessions(); paintProgress();
+        } });
+      [h('span', { class: 'row-set-label' }, String(r + 1)), w, rp, tick].forEach(function (n) { row.appendChild(n); });
+      grid.appendChild(row);
+    })(r);
+    card.appendChild(grid);
+
+    var alts = ALTERNATIVES[exId] || [];
+    card.appendChild(h('div', { class: 'ex-actions' }, [
+      h('button', { class: 'btn btn-ghost', html: icon('plus', 14) + ' Add set', onClick: function () { var e = ensureExercise(date, day.id, exId); ensureRow(e, count); saveSessions(); redraw(); } }),
+      count > target.sets ? h('button', { class: 'btn btn-ghost', html: icon('x', 14) + ' Remove last', onClick: function () { var e = ensureExercise(date, day.id, exId); e.rows.length = Math.min(e.rows.length, count - 1); saveSessions(); redraw(); } }) : null,
+      alts.length ? h('button', { class: 'btn btn-ghost', 'aria-expanded': String(!!state.altOpen[exId]), html: icon('swap', 14) + ' Swap', onClick: function () { state.altOpen[exId] = !state.altOpen[exId]; redraw(); } }) : null,
+      h('button', { class: 'btn btn-ghost', 'aria-expanded': String(!!state.infoOpen[exId]), onClick: function () { state.infoOpen[exId] = !state.infoOpen[exId]; redraw(); } }, 'How to'),
+    ]));
+    if (state.altOpen[exId]) card.appendChild(h('div', { class: 'alt-list' }, alts.map(function (a) {
+      return h('button', { class: 'alt-item', onClick: function () { ensureExercise(date, day.id, exId).alt = a.name; state.altOpen[exId] = false; saveSessions(); redraw(); } }, [h('span', { class: 'alt-name' }, 'Use ' + a.name), h('span', { class: 'alt-reason' }, a.reason)]);
+    })));
+    if (state.infoOpen[exId]) card.appendChild(h('div', { class: 'how' }, [h('p', {}, exd.note), h('p', {}, 'Progress: ' + exd.rule)]));
+
+    var note = h('textarea', { class: 'input note-field', id: exId + '-note', rows: 1, 'aria-label': 'Notes for ' + exd.name, placeholder: 'Note, e.g. shoulder felt fine', value: (entry && entry.note) || '',
+      onInput: function (e) { ensureExercise(date, day.id, exId).note = e.target.value; saveSessions(); } });
+    card.appendChild(note);
+    return card;
+  }
+
+  // ---------------------------------------------------------------------
+  // Rest timer: one bar at the bottom, started by ticking a set
+  // ---------------------------------------------------------------------
+  var audio = null;
+  function startRest(secs, name) {
+    rest = { end: Date.now() + secs * 1000, total: secs, name: name };
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+    paintRest(); saveUI();
+  }
+  function beep() {
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    try {
+      [0, 0.25, 0.5].forEach(function (t) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
+        o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.13);
       });
-    }
-    return h('button', {
-      class: 'btn btn-ghost', 'data-rest-btn': exId,
-      html: icon('clock', 12) + ' Rest ' + restLabel,
-      onClick: function () { startRest(exId, restSecs); },
+    } catch (e) {}
+  }
+  function paintRest() {
+    restBar.hidden = !rest;
+    document.body.classList.toggle('resting', !!rest);
+    if (!rest) return;
+    var left = Math.ceil((rest.end - Date.now()) / 1000), over = left <= 0;
+    if (over && !rest.rang) { rest.rang = true; if (left > -5) beep(); }
+    if (left < -20) { rest = null; paintRest(); saveUI(); return; }
+    restBar.classList.toggle('over', over);
+    document.getElementById('rest-time').textContent = over ? 'Go' : Math.floor(left / 60) + ':' + pad(left % 60);
+    document.getElementById('rest-name').textContent = over ? 'Rest done, next set' : 'Rest after ' + rest.name;
+    document.getElementById('rest-fill').style.width = Math.max(0, Math.min(100, left / rest.total * 100)) + '%';
+  }
+  document.getElementById('rest-add').addEventListener('click', function () { if (rest) { rest.end = Math.max(rest.end, Date.now()) + 30000; rest.total += 30; rest.rang = false; paintRest(); saveUI(); } });
+  document.getElementById('rest-skip').addEventListener('click', function () { rest = null; paintRest(); saveUI(); });
+  setInterval(paintRest, 500);
+
+  // ---------------------------------------------------------------------
+  // Progress
+  // ---------------------------------------------------------------------
+  function keyLabel(key) {
+    var found = null;
+    PROGRAM.forEach(function (d) { d.exercises.forEach(function (e) { if (exIdOf(d, e) === key) found = e.name; }); });
+    if (found) return found;
+    var s = key.replace(/^[a-z]{3}-/, '').replace(/-/g, ' ');
+    return /^\d+$/.test(s) ? 'Retired exercise ' + (Number(s) + 1) : s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function series(key) {
+    var dayObj = state.sessions[key.slice(0, 3)] || {}, pts = [];
+    Object.keys(dayObj).sort().forEach(function (d) {
+      var e = dayObj[d].ex && dayObj[d].ex[key];
+      if (!e || e.alt) return;
+      var best = null, maxR = 0;
+      (e.rows || []).forEach(function (r) {
+        var w = num(r.w) || 0, n = num(r.r) || 0;
+        maxR = Math.max(maxR, n);
+        if (w && (!best || w > best.w || (w === best.w && n > best.r))) best = { w: w, r: n };
+      });
+      if (best || maxR) pts.push({ date: d, w: best ? best.w : 0, r: best ? best.r : maxR });
     });
+    return pts;
+  }
+  function renderProgress() {
+    var wrap = h('div', {}, [h('h1', { class: 'title' }, 'Progress'), tabs()]);
+    var options = [];
+    PROGRAM.forEach(function (d) {
+      var keys = {};
+      d.exercises.forEach(function (e) { keys[exIdOf(d, e)] = 1; });
+      Object.keys(state.sessions[d.id] || {}).forEach(function (dt) { Object.keys((state.sessions[d.id][dt] || {}).ex || {}).forEach(function (k) { keys[k] = 1; }); });
+      Object.keys(keys).forEach(function (k) { var s = series(k); if (s.length) options.push({ key: k, day: d.label, n: s.length }); });
+    });
+    if (!options.length) {
+      wrap.appendChild(h('div', { class: 'card' }, [h('h3', { class: 'card-title' }, 'No sets logged here yet'), h('p', { class: 'card-body' }, 'Log a workout and each lift gets its own chart. If your history is in another copy of the app, bring it over from Plan and backup.')]));
+      return wrap;
+    }
+    if (!options.some(function (o) { return o.key === state.progressKey; })) state.progressKey = options.slice().sort(function (a, b) { return b.n - a.n; })[0].key;
+    var select = h('select', { class: 'input', id: 'lift', onChange: function (e) { state.progressKey = e.target.value; go('progress', true); } }, PROGRAM.map(function (d) {
+      var mine = options.filter(function (o) { return o.day === d.label; });
+      return mine.length ? h('optgroup', { label: d.title }, mine.map(function (o) { return h('option', { value: o.key }, keyLabel(o.key)); })) : null;
+    }));
+    select.value = state.progressKey;
+    wrap.appendChild(h('label', { class: 'field-label', for: 'lift' }, 'Exercise'));
+    wrap.appendChild(select);
+
+    var pts = series(state.progressKey), loaded = pts.filter(function (p) { return p.w; });
+    var byReps = !loaded.length, use = byReps ? pts : loaded, val = function (p) { return byReps ? p.r : p.w; }, unit = byReps ? ' reps' : 'kg';
+    var best = use.reduce(function (a, b) { return val(b) > val(a) || (val(b) === val(a) && b.r > a.r) ? b : a; });
+    var last = use[use.length - 1], diff = val(last) - val(use[0]);
+    wrap.appendChild(h('div', { class: 'stats' }, [
+      ['Best', fmt(val(best)) + unit, (byReps || !best.r ? '' : '×' + best.r + ', ') + shortDate(best.date)],
+      ['Latest', fmt(val(last)) + unit, (byReps || !last.r ? '' : '×' + last.r + ', ') + shortDate(last.date)],
+      ['Change', (diff > 0 ? '+' : '') + fmt(diff) + unit, 'since ' + shortDate(use[0].date)],
+    ].map(function (s) { return h('div', {}, [h('span', {}, s[0]), h('strong', {}, s[1]), h('span', {}, s[2])]); })));
+    wrap.appendChild(h('div', { class: 'card chart', html: chart(use.map(function (p) { return { d: p.date, v: val(p) }; }), unit) }));
+    wrap.appendChild(h('p', { class: 'footnote' }, byReps ? 'Most reps in one set, each session.' : 'Heaviest set each session, on the day it was logged. Swapped exercises are left out.'));
+    wrap.appendChild(h('h3', { class: 'section-header' }, 'Sessions'));
+    var dayObj = state.sessions[state.progressKey.slice(0, 3)];
+    pts.slice().reverse().slice(0, 12).forEach(function (p) {
+      wrap.appendChild(h('div', { class: 'log-line' }, [h('span', {}, shortDate(p.date)), h('span', {}, formatRows((dayObj[p.date].ex[state.progressKey].rows || []).filter(function (r) { return r && (r.w || r.r); })))]));
+    });
+    return wrap;
+  }
+  function chart(p, unit) {
+    var W = 340, H = 190, L = 44, R = 14, T = 16, B = 28;
+    var vs = p.map(function (x) { return x.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    var span = Math.max(hi - lo, 5); lo = Math.max(0, lo - span * 0.25); hi = hi + span * 0.15;
+    var t0 = +new Date(p[0].d), t1 = +new Date(p[p.length - 1].d);
+    var x = function (d) { return t1 === t0 ? (L + W - R) / 2 : L + (+new Date(d) - t0) / (t1 - t0) * (W - L - R); };
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + p.length + ' sessions, from ' + fmt(p[0].v) + ' to ' + fmt(p[p.length - 1].v) + unit + '">';
+    [0, 0.5, 1].forEach(function (f) { var v = lo + (hi - lo) * f; s += '<line class="g" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v) + '</text>'; });
+    s += '<polyline points="' + p.map(function (q) { return x(q.d).toFixed(1) + ',' + y(q.v).toFixed(1); }).join(' ') + '"/>';
+    p.forEach(function (q, i) { s += '<circle cx="' + x(q.d).toFixed(1) + '" cy="' + y(q.v).toFixed(1) + '" r="' + (i === p.length - 1 ? 5 : 3) + '"/>'; });
+    if (t1 === t0) s += '<text x="' + x(p[0].d) + '" y="' + (H - 8) + '" text-anchor="middle">' + shortDate(p[0].d) + '</text>';
+    else s += '<text x="' + L + '" y="' + (H - 8) + '">' + shortDate(p[0].d) + '</text><text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end">' + shortDate(p[p.length - 1].d) + '</text>';
+    return s + '</svg>';
+  }
+
+  // ---------------------------------------------------------------------
+  // Plan and backup
+  // ---------------------------------------------------------------------
+  function cleanBackup(data) {
+    var src = data && data.sessions ? data.sessions : data, out = {}, n = 0;
+    if (!src || typeof src !== 'object') return null;
+    PROGRAM.forEach(function (d) {
+      var days = src[d.id];
+      if (!days || typeof days !== 'object') return;
+      Object.keys(days).forEach(function (date) {
+        if (!/^\d{4}-\d\d-\d\d$/.test(date) || !days[date] || typeof days[date].ex !== 'object') return;
+        var ex = {};
+        Object.keys(days[date].ex || {}).forEach(function (k) {
+          var e = days[date].ex[k];
+          if (!/^[a-z]{3}-[a-z0-9-]+$/.test(k) || !e || !Array.isArray(e.rows)) return;
+          ex[k] = { rows: e.rows.map(function (r) { r = r || {}; return { w: String(r.w == null ? '' : r.w), r: String(r.r == null ? '' : r.r), done: !!r.done }; }), note: String(e.note || '') };
+          if (e.alt) ex[k].alt = String(e.alt);
+        });
+        if (Object.keys(ex).length) {
+          var o = { ex: ex }, rv = days[date].review;
+          if (rv && typeof rv === 'object') { o.review = {}; ['joint', 'effort', 'change', 'note'].forEach(function (k) { if (typeof rv[k] === 'string') o.review[k] = rv[k]; }); }
+          (out[d.id] = out[d.id] || {})[date] = o; n++;
+        }
+      });
+    });
+    return n ? { sessions: out, n: n } : null;
+  }
+  // Fills gaps only: anything already logged on this phone is kept.
+  function mergeBackup(b) {
+    var added = 0;
+    Object.keys(b.sessions).forEach(function (day) {
+      Object.keys(b.sessions[day]).forEach(function (date) {
+        var hit = false;
+        Object.keys(b.sessions[day][date].ex).forEach(function (k) {
+          if (hasLog(getEx(day, date, k)) || !hasLog(b.sessions[day][date].ex[k])) return;
+          ensureExercise(date, day, k);
+          state.sessions[day][date].ex[k] = b.sessions[day][date].ex[k];
+          hit = true;
+        });
+        if (hit) { added++; if (b.sessions[day][date].review && !state.sessions[day][date].review) state.sessions[day][date].review = b.sessions[day][date].review; }
+      });
+    });
+    saveSessions();
+    return added;
+  }
+  function backupText() { return JSON.stringify({ exportedAt: new Date().toISOString(), app: PROGRAM_VERSION, sessions: state.sessions }, null, 2); }
+
+  function renderMore() {
+    var wrap = h('div', {}, [h('h1', { class: 'title' }, 'Plan and backup'), tabs()]);
+    var framed = window.self !== window.top;
+    var total = PROGRAM.reduce(function (n, d) { return n + Object.keys(state.sessions[d.id] || {}).filter(function (x) { return loggedOn(d.id, x); }).length; }, 0);
+    var status = h('p', { class: 'status', role: 'status' });
+    function restore(text) {
+      var b = null;
+      try { b = cleanBackup(JSON.parse(text)); } catch (e) {}
+      if (!b) { status.textContent = 'That is not a tracker backup. Nothing was changed.'; return; }
+      var added = mergeBackup(b);
+      var msg = added ? 'Added ' + added + (added === 1 ? ' session.' : ' sessions.') + ' Nothing you had was overwritten.' : 'All ' + b.n + ' sessions were already here.';
+      go('more', true);
+      root.querySelector('.status').textContent = msg;
+    }
+    var paste = h('textarea', { class: 'input', id: 'paste', rows: 3, placeholder: 'Paste a copied backup here' });
+    wrap.appendChild(h('section', { class: 'card' }, [
+      h('h2', { class: 'card-title' }, 'Your log'),
+      h('p', { class: 'card-body' }, total + (total === 1 ? ' session' : ' sessions') + ' saved in this browser only. Clearing the browser deletes them, so keep a backup.'),
+      h('div', { class: 'btn-row' }, [
+        h('button', { class: 'btn btn-primary', onClick: function () {
+          navigator.clipboard.writeText(backupText()).then(function () { status.textContent = 'Copied. Paste it into Notes or an email to yourself.'; }, function () { paste.value = backupText(); paste.focus(); paste.select(); status.textContent = 'Copy the selected text in the box below.'; });
+        } }, 'Copy backup'),
+        framed ? null : h('button', { class: 'btn btn-secondary', onClick: function () { exportData(status); } }, 'Save as file'),
+      ]),
+      h('details', { class: 'brief' }, [
+        h('summary', {}, 'Restore or move from another copy'),
+        h('p', {}, 'Sessions are added to what is here. Nothing already logged is overwritten.'),
+        h('label', { class: 'field-label', for: 'file' }, 'Backup file'),
+        h('input', { type: 'file', id: 'file', accept: '.json,application/json', onChange: function (e) { var f = e.target.files[0]; if (f) f.text().then(restore); } }),
+        h('label', { class: 'field-label', for: 'paste' }, 'Or paste it'), paste,
+        h('button', { class: 'btn btn-secondary btn-block', onClick: function () { restore(paste.value); } }, 'Restore pasted backup'),
+      ]),
+      status,
+    ]));
+    wrap.appendChild(h('section', { class: 'card' }, [h('h2', { class: 'card-title' }, 'Shoulder reload rules'), h('p', { class: 'card-body' }, 'For every press tagged Reload.'), h('ul', { class: 'rules' }, [
+      'Go up only after the full rep target at RIR 1-2 with no pain, two sessions in a row at that weight.',
+      'A twinge that fades within the set: note it and hold the weight next session.',
+      'Pain that lingers after the session, or any pinching: drop 10% and hold for two sessions before retrying.',
+      'Never add more than 10% in a week, however good it feels.',
+      'Presses stay at RIR 1-2. Isolation and machine work can take the last set to 0-1 RIR.',
+      'Failure only on the last set, once the earlier sets were clean. On barbell and dumbbell presses, use the safeties or a spotter and stop the instant the shoulder pinches.',
+      'Deload every 6-8 weeks: half the sets, same weights. Sooner if joints or sleep complain. The last one was the week of 2 November.',
+    ].map(function (t) { return h('li', {}, t); }))]));
+    wrap.appendChild(h('section', { class: 'card' }, [h('h2', { class: 'card-title' }, 'What changed in ' + PROGRAM_VERSION), h('ul', { class: 'rules' }, [
+      'Monday opens with the heavy incline dumbbell press in place of the incline barbell press, from 21 December.',
+      'Barbell Curl returns on Wednesdays by itself after 4 January, when the 4-week dumbbell block ends.',
+      'Every lift now has a suggested weight, taken from your last sessions, your reps and your check-outs.',
+      'Stuck lifts follow a sequence: a lighter reset with slow lowering, then back to full weight, then a different exercise.',
+      'Finish a workout to answer three questions. They set your targets for next week.',
+      'Tapping from weight to reps, or to the tick, now works first time.',
+      'Ticking a set saves the grey numbers if you typed nothing, and starts your rest.',
+      'Swap now changes the exercise for that day and keeps its own history.',
+      'New: progress charts, weekly count, restore from backup, and logging a missed day (tap the date).',
+      'Everything else in the 7 December program is the same.',
+    ].map(function (t) { return h('li', {}, t); }))]));
+    wrap.appendChild(h('p', { class: 'footnote' }, 'Program ' + PROGRAM_VERSION + ', issued ' + PROGRAM_ISSUED + '. Not medical advice: the reload rules and any return to basketball defer to your physiotherapist.'));
+    return wrap;
+  }
+  function exportData(statusEl) {
+    try {
+      var url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
+      var a = h('a', { href: url, download: 'gym-tracker-log.json' });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      statusEl.textContent = 'Backup file saved.';
+    } catch (e) { statusEl.textContent = 'Could not save a file here. Use Copy backup.'; }
   }
 
   function render() {
-    root.replaceChildren(state.view === 'home' ? renderHome() : renderDay());
+    root.replaceChildren({ home: renderHome, day: renderDay, checkout: renderCheckout, progress: renderProgress, more: renderMore }[state.view]());
+    paintProgress();
   }
 
-  // tick running rest timers once a second; update in place, only trigger a
-  // full re-render when a timer actually finishes (its markup changes).
-  setInterval(function () {
-    if (state.view !== 'day') return;
-    var needsRender = false;
-    var day = PROGRAM.filter(function (d) { return d.id === state.activeDayId; })[0];
-    if (!day) return;
-    day.exercises.forEach(function (exd, i) {
-      var exId = day.id + '-' + slugify(exd.name);
-      var endAt = state.restTimers[exId];
-      if (!endAt) return;
-      var remaining = Math.max(0, Math.round((endAt - Date.now()) / 1000));
-      if (remaining <= 0) {
-        delete state.restTimers[exId];
-        needsRender = true;
-        return;
-      }
-      var btn = root.querySelector('[data-rest-btn="' + exId + '"] [data-rest-text]');
-      if (btn) {
-        var mm = Math.floor(remaining / 60), ss = String(remaining % 60).padStart(2, '0');
-        btn.textContent = mm + ':' + ss;
-      } else {
-        needsRender = true;
-      }
-    });
-    if (needsRender) render();
-  }, 1000);
-
-  render();
+  try {
+    var ui = JSON.parse(sessionStorage.getItem('gymTracker.ui') || 'null');
+    if (ui && ui.on === todayISO()) {
+      rest = ui.rest || null;
+      if (ui.view === 'day' && dayById(ui.day)) { state.view = 'day'; state.activeDayId = ui.day; state.activeDate = ui.date; }
+    }
+  } catch (e) {}
+  render(); paintRest();
+  if (state.view === 'day' && ui) window.scrollTo(0, ui.y || 0);
+  addEventListener('pagehide', saveUI);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveUI(); else paintRest(); });
 })();
 </script>
+</body>
+</html>
