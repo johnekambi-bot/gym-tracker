@@ -346,7 +346,7 @@
   // ---------------------------------------------------------------------
   // Program data — v4, issued 7 Dec 2026
   // ---------------------------------------------------------------------
-  var PROGRAM_VERSION = 'v4.1';
+  var PROGRAM_VERSION = 'v4.1.1';
   var PROGRAM_ISSUED = '22 December 2026';
   // New per-set target weights (exd.targets) show as placeholders until you
   // log that exercise on or after this date; after that your own history wins.
@@ -795,7 +795,35 @@
     });
     return out;
   }
-  function loadSessions() {
+  // One damaged entry must never stop the app opening. Repairs the shape and,
+  // if anything had to change, keeps an untouched copy of the original log.
+  function repairSessions(all) {
+    var changed = false, out = {};
+    function obj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+    if (!obj(all)) { all = {}; changed = true; }
+    Object.keys(all).forEach(function (dayId) {
+      if (!obj(all[dayId])) { changed = true; return; }
+      out[dayId] = {};
+      Object.keys(all[dayId]).forEach(function (date) {
+        var s = all[dayId][date];
+        if (!obj(s) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { changed = true; return; }
+        if (!obj(s.ex)) { s.ex = {}; changed = true; }
+        Object.keys(s.ex).forEach(function (k) {
+          var e = s.ex[k];
+          if (!obj(e)) { delete s.ex[k]; changed = true; return; }
+          if (!Array.isArray(e.rows)) { e.rows = obj(e.rows) ? Object.keys(e.rows).map(function (i) { return e.rows[i]; }) : []; changed = true; }
+          e.rows = e.rows.map(function (row) { if (obj(row)) return row; changed = true; return { w: '', r: '', done: false }; });
+        });
+        out[dayId][date] = s;
+      });
+    });
+    if (changed) {
+      try { var raw = localStorage.getItem(STORE_KEY); if (raw && !localStorage.getItem('gymTracker.damagedCopy')) localStorage.setItem('gymTracker.damagedCopy', raw); } catch (e) {}
+    }
+    return out;
+  }
+  function loadSessions() { return repairSessions(readSessions()); }
+  function readSessions() {
     try {
       var rawV3 = localStorage.getItem(STORE_KEY);
       if (rawV3) return JSON.parse(rawV3) || {};
@@ -1529,6 +1557,15 @@
   }
 
   function render() {
+    try { draw(); } catch (err) {
+      if (window.console) console.error(err);
+      if (state.view !== 'home') { state.view = 'home'; try { draw(); root.prepend(h('p', { class: 'card', role: 'alert' }, 'That screen could not open. Your log is safe. Send Claude this: ' + (err && err.message))); return; } catch (e2) { err = e2; } }
+      var st = h('p', {}, '');
+      root.replaceChildren(h('section', { class: 'card' }, [h('h2', { class: 'card-title' }, 'The app could not open your log'), h('p', { class: 'card-body' }, 'Your log is still saved on this phone. Save a backup, then send it to Claude with this message: ' + (err && err.message)),
+        h('button', { class: 'btn btn-primary', onClick: function () { exportData(st); } }, 'Save backup'), st]));
+    }
+  }
+  function draw() {
     root.replaceChildren({ home: renderHome, day: renderDay, checkout: renderCheckout, progress: renderProgress, more: renderMore }[state.view]());
     paintProgress();
   }
